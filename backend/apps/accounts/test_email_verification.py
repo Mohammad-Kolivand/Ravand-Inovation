@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.core import mail
 from django.contrib.auth.tokens import default_token_generator
 from django.test import override_settings
 from django.utils.encoding import force_bytes
@@ -50,6 +51,16 @@ class EmailVerificationTests(APITestCase):
         self.assertEqual(response.status_code, 400)
         self.user.refresh_from_db()
         self.assertFalse(self.user.email_verified)
+
+    def test_resend_sends_verification_email_for_unverified_account(self):
+        response = self.client.post(
+            "/api/v1/auth/email/resend-verification/",
+            {"email": self.user.email},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("verify-email", mail.outbox[0].body)
 
     def test_resend_endpoint_does_not_disclose_unknown_email(self):
         response = self.client.post(
