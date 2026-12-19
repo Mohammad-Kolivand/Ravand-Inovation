@@ -18,7 +18,12 @@ class UserSerializer(serializers.ModelSerializer):
         group_names = user.groups.filter(
             name__startswith=ROLE_GROUP_PREFIX
         ).values_list("name", flat=True)
-        return sorted({"Director" if name.endswith("Administrator") else "Content Admin" if name.endswith(("Content Manager", "Product Manager", "SEO Manager")) else name[len(ROLE_GROUP_PREFIX):] for name in group_names})
+        return sorted({
+            name[len(ROLE_GROUP_PREFIX):]
+            for name in group_names
+            if name[len(ROLE_GROUP_PREFIX):] in ROLE_DEFINITIONS
+            and name[len(ROLE_GROUP_PREFIX):] != "Director"
+        })
 
     class Meta:
         model = User
@@ -171,7 +176,12 @@ class UserRolesField(serializers.Field):
         if user.is_superuser:
             return ["Director"]
         role_names = user.groups.filter(name__startswith=ROLE_GROUP_PREFIX).values_list("name", flat=True)
-        return sorted({"Director" if name.endswith("Administrator") else "Content Admin" if name.endswith(("Content Manager", "Product Manager", "SEO Manager")) else name[len(ROLE_GROUP_PREFIX):] for name in role_names})
+        return sorted({
+            name[len(ROLE_GROUP_PREFIX):]
+            for name in role_names
+            if name[len(ROLE_GROUP_PREFIX):] in ROLE_DEFINITIONS
+            and name[len(ROLE_GROUP_PREFIX):] != "Director"
+        })
 
     def to_internal_value(self, data):
         if not isinstance(data, list):
