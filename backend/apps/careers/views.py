@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import IntegrityError
+from django.core.mail import send_mail
 from django.db.models import Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
@@ -16,6 +17,7 @@ from rest_framework.views import APIView
 from apps.audit_logs.services import AuditLogService
 from apps.core.pagination import StandardResultsPagination
 from apps.core.permissions import HasRavandRole
+from apps.accounts.roles import get_role_group_name
 
 from .models import JobApplication, JobPosting
 from .serializers import (
@@ -47,6 +49,11 @@ class JobListView(generics.ListAPIView):
     permission_classes = [permissions.AllowAny]
     serializer_class = PublicJobPostingSerializer
     pagination_class = StandardResultsPagination
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    filterset_fields = ["employment_type", "department", "location"]
+    search_fields = ["title", "department", "location", "description"]
+    ordering_fields = ["published_at", "title"]
+    ordering = ["-published_at"]
 
     def get_queryset(self):
         now = timezone.now()
@@ -241,7 +248,10 @@ class AdminApplicationDetailView(generics.RetrieveUpdateAPIView):
         return response
 
     def perform_update(self, serializer):
+        previous_status = serializer.instance.status
         application = serializer.save()
+        if application.status != previous_status:
+            send_application_status_email(application)
         AuditLogService.log(
             user=self.request.user,
             action="REVIEW_JOB_APPLICATION",
@@ -344,3 +354,146 @@ class AdminDashboardView(APIView):
             ).count(),
         }
         return Response(DashboardSummarySerializer(data).data)
+
+
+
+def send_application_status_email(application):
+    recipient = application.email or application.applicant.email
+    if not recipient:
+        return
+    send_mail(
+        subject=f"Update on your application: {application.job.title}",
+        message=(
+            f"The status of your application for {application.job.title} "
+            f"has changed to: {application.get_status_display()}.\n\n"
+            "Sign in to your Ravand account to view your application status."
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[recipient],
+        fail_silently=True,
+    )
+
+
+class ApplicantApplicationDetailView(generics.RetrieveAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = ApplicantApplicationSerializer
+
+    def get_queryset(self):
+        return JobApplication.objects.filter(
+            applicant=self.request.user
+        ).select_related("job")
+
+
+class EmployerJobListCreateView(generics.ListCreateAPIView):
+    permission_classes = [HasRavandRole]
+    required_roles = ["Administrator", "Employer"]
+    serializer_class = JobPostingSerializer
+    pagination_class = StandardResultsPagination
+
+    def get_queryset(self):
+        queryset = JobPosting.objects.all()
+        if self.request.user.is_superuser or self.request.user.groups.filter(
+            name=get_role_group_name("Administrator")
+        ).exists():
+            return queryset
+        return queryset.filter(created_by=self.request.user)
+
+    def perform_create(self, serializer):
+        job = serializer.save(created_by=self.request.user)
+        AuditLogService.log(
+            user=self.request.user,
+            action="EMPLOYER_CREATE_JOB",
+            resource_type="job_posting",
+            resource_id=job.id,
+            details={"title": job.title},
+            request=self.request,
+        )
+
+
+class EmployerJobDetailView(generics.RetrieveUpdateDestroyAPIView):
+    permission_classes = [HasRavandRole]
+    required_roles = ["Administrator", "Employer"]
+    serializer_class = JobPostingSerializer
+
+    def get_queryset(self):
+        queryset = JobPosting.objects.all()
+        if self.request.user.is_superuser or self.request.user.groups.filter(
+            name=get_role_group_name("Administrator")
+        ).exists():
+            return queryset
+        return queryset.filter(created_by=self.request.user)
+
+    def perform_update(self, serializer):
+        serializer.save(updated_by=self.request.user)
+
+    def perform_destroy(self, instance):
+        instance.status = JobPosting.Status.ARCHIVED
+        instance.save(update_fields=["status", "updated_at"])
+
+
+class EmployerApplicationListView(generics.ListAPIView):
+    permission_classes = [HasRavandRole]
+    required_roles = ["Administrator", "Employer"]
+    serializer_class = AdminApplicationSerializer
+    pagination_class = StandardResultsPagination
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    filterset_fields = ["status", "scan_status", "job"]
+    search_fields = ["full_name", "email", "job__title"]
+    ordering_fields = ["submitted_at", "reviewed_at", "status"]
+    ordering = ["-submitted_at"]
+
+    def get_queryset(self):
+        queryset = JobApplication.objects.select_related(
+            "job", "applicant", "reviewed_by"
+        )
+        if self.request.user.is_superuser or self.request.user.groups.filter(
+            name=get_role_group_name("Administrator")
+        ).exists():
+            return queryset
+        return queryset.filter(job__created_by=self.request.user)
+
+
+class EmployerApplicationDetailView(AdminApplicationDetailView):
+    permission_classes = [HasRavandRole]
+    required_roles = ["Administrator", "Employer"]
+
+    def get_queryset(self):
+        queryset = JobApplication.objects.select_related(
+            "job", "applicant", "reviewed_by"
+        )
+        if self.request.user.is_superuser or self.request.user.groups.filter(
+            name=get_role_group_name("Administrator")
+        ).exists():
+            return queryset
+        return queryset.filter(job__created_by=self.request.user)
+
+
+class EmployerDashboardView(APIView):
+    permission_classes = [HasRavandRole]
+    required_roles = ["Administrator", "Employer"]
+
+    def get(self, request):
+        jobs = JobPosting.objects.all()
+        applications = JobApplication.objects.all()
+        if not request.user.is_superuser and not request.user.groups.filter(
+            name=get_role_group_name("Administrator")
+        ).exists():
+            jobs = jobs.filter(created_by=request.user)
+            applications = applications.filter(job__created_by=request.user)
+        data = {
+            "jobs": jobs.count(),
+            "open_jobs": jobs.filter(status=JobPosting.Status.PUBLISHED).filter(
+                Q(closes_at__isnull=True) | Q(closes_at__gte=timezone.now())
+            ).count(),
+            "applications": applications.count(),
+            "submitted": applications.filter(
+                status=JobApplication.Status.SUBMITTED
+            ).count(),
+            "reviewing": applications.filter(
+                status=JobApplication.Status.REVIEWING
+            ).count(),
+            "shortlisted": applications.filter(
+                status=JobApplication.Status.SHORTLISTED
+            ).count(),
+        }
+        return Response(data)
