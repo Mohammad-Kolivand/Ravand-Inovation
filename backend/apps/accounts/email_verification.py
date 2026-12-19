@@ -1,3 +1,4 @@
+import logging
 import os
 
 from django.conf import settings
@@ -14,6 +15,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 class VerifyEmailSerializer(serializers.Serializer):
@@ -195,7 +197,11 @@ class ResendVerificationEmailView(APIView):
         serializer.is_valid(raise_exception=True)
         email = serializer.validated_data["email"]
 
-        user = User.objects.filter(email__iexact=email, email_verified=False).first()
+        user = User.objects.filter(
+            email__iexact=email,
+            email_verified=False,
+            is_active=True,
+        ).first()
         if user:
             send_verification_email(user)
 
