@@ -206,6 +206,8 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "REST API for the Ravand Innovation corporate website and content management system.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SORT_OPERATIONS": True,
 }
 
 LANGUAGE_CODE = config("DJANGO_LANGUAGE_CODE", default="en-us")
@@ -279,6 +281,11 @@ else:
 if MEDIA_UPLOADS_ENABLED and not DEBUG and not USE_S3_STORAGE:
     raise ImproperlyConfigured(
         "Production media uploads require configured S3-compatible storage."
+    )
+
+if MEDIA_UPLOADS_ENABLED and not DEBUG and not RESUME_VIRUS_SCAN_ENABLED:
+    raise ImproperlyConfigured(
+        "Production media uploads require malware scanning to be enabled."
     )
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
