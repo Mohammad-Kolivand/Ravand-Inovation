@@ -150,7 +150,6 @@ class UserRolesField(serializers.Field):
 
 class AdminUserSerializer(serializers.ModelSerializer):
     roles = UserRolesField(required=False)
-    is_phone_verified = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
@@ -158,9 +157,6 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
-            "phone_number",
-            "phone_verified_at",
-            "is_phone_verified",
             "first_name",
             "last_name",
             "is_active",
@@ -171,8 +167,6 @@ class AdminUserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id",
-            "phone_verified_at",
-            "is_phone_verified",
             "last_login",
             "date_joined",
         ]
@@ -209,7 +203,6 @@ class AdminUserCreateSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
-            "phone_number",
             "first_name",
             "last_name",
             "password",
