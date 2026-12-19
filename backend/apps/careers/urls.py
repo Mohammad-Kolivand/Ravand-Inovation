@@ -19,6 +19,7 @@ urlpatterns = [
     path("admin/jobs/", views.AdminJobListCreateView.as_view(), name="career-admin-job-list"),
     path("admin/jobs/<slug:slug>/", views.AdminJobDetailView.as_view(), name="career-admin-job-detail"),
     path("admin/applications/", views.AdminApplicationListView.as_view(), name="career-admin-applications"),
+    path("admin/applications/export/", views.AdminApplicationExportView.as_view(), name="career-admin-applications-export"),
     path("admin/applications/<uuid:pk>/", views.AdminApplicationDetailView.as_view(), name="career-admin-application-detail"),
     path("admin/applications/<uuid:pk>/resume/", views.AdminResumeDownloadView.as_view(), name="career-admin-resume-download"),
 ]
