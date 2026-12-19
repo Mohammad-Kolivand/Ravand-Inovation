@@ -156,3 +156,11 @@ class DashboardSummarySerializer(serializers.Serializer):
     submitted = serializers.IntegerField()
     reviewing = serializers.IntegerField()
     shortlisted = serializers.IntegerField()
+
+
+class RecruitmentPrivacyNoticeVersionSerializer(serializers.Serializer):
+    version = serializers.CharField()
+
+
+class ErrorDetailSerializer(serializers.Serializer):
+    detail = serializers.CharField()
