@@ -15,6 +15,7 @@ from apps.audit_logs.services import AuditLogService
 from apps.core.permissions import HasRavandRole
 
 from .authentication import CSRFProtectedSessionAuthentication, get_tokens_for_user
+from .email_verification import send_verification_email
 from .serializers import (
     APIMessageResponseSerializer,
     ChangePasswordSerializer,
@@ -50,6 +51,7 @@ class RegisterView(APIView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+        send_verification_email(user)
 
         AuditLogService.log(
             user=user,
@@ -62,7 +64,7 @@ class RegisterView(APIView):
             {
                 "success": True,
                 "data": UserSerializer(user).data,
-                "message": "Account created successfully.",
+                "message": "Account created. Check your email to verify your address before logging in.",
             },
             status=status.HTTP_201_CREATED,
         )
@@ -95,11 +97,7 @@ class LoginView(APIView):
             user = User.objects.get(username=username)
         except User.DoesNotExist:
             return Response(
-                {
-                    "success": False,
-                    "data": None,
-                    "message": "Invalid credentials.",
-                },
+                {"success": False, "data": None, "message": "Invalid credentials."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -108,27 +106,19 @@ class LoginView(APIView):
                 {
                     "success": False,
                     "data": None,
-                    "message": (
-                        "Account is temporarily locked. "
-                        "Please try again later."
-                    ),
+                    "message": "Account is temporarily locked. Please try again later.",
                 },
                 status=status.HTTP_423_LOCKED,
             )
 
         if not user.is_active:
             return Response(
-                {
-                    "success": False,
-                    "data": None,
-                    "message": "Invalid credentials.",
-                },
+                {"success": False, "data": None, "message": "Invalid credentials."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
         if not user.check_password(password):
             user.increment_failed_attempts()
-
             AuditLogService.log(
                 user=user,
                 action="LOGIN_FAILED",
@@ -137,14 +127,19 @@ class LoginView(APIView):
                     "ip": self._get_client_ip(request),
                 },
             )
+            return Response(
+                {"success": False, "data": None, "message": "Invalid credentials."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
+        if not user.email_verified:
             return Response(
                 {
                     "success": False,
                     "data": None,
-                    "message": "Invalid credentials.",
+                    "message": "Verify your email address before logging in.",
                 },
-                status=status.HTTP_401_UNAUTHORIZED,
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         user.reset_failed_attempts()
@@ -181,10 +176,8 @@ class LoginView(APIView):
 
     def _get_client_ip(self, request):
         x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
-
         if x_forwarded_for:
             return x_forwarded_for.split(",")[0].strip()
-
         return request.META.get("REMOTE_ADDR")
 
 
@@ -201,7 +194,6 @@ class LogoutView(APIView):
     )
     def post(self, request):
         refresh_token = request.data.get("refresh")
-
         if refresh_token:
             try:
                 RefreshToken(refresh_token).blacklist()
@@ -220,14 +212,11 @@ class LogoutView(APIView):
             action="LOGOUT",
             details={"ip": request.META.get("REMOTE_ADDR")},
         )
-
         return Response(
             {
                 "success": True,
                 "data": None,
-                "message": (
-                    "Logout successful. Submit the refresh token to revoke it."
-                ),
+                "message": "Logout successful. Submit the refresh token to revoke it.",
             },
             status=status.HTTP_200_OK,
         )
@@ -268,7 +257,6 @@ class ChangePasswordView(APIView):
             action="CHANGE_PASSWORD",
             details={},
         )
-
         return Response(
             {
                 "success": True,
