@@ -1,1 +1,5 @@
-import ProtectedPanel from "@/components/ProtectedPanel";import UserManager from "@/components/UserManager";export default function AdminUsers(){return <ProtectedPanel allowed={["Director"]} title="مدیریت کاربران"><h1>مدیریت کاربران و نقش‌ها</h1><p className="muted">فقط مدیر کل می‌تواند کاربران سازمانی و سطح دسترسی آن‌ها را مدیریت کند.</p><UserManager/></ProtectedPanel>}
+import {redirect} from "next/navigation";
+
+export default function AdminUsersRedirect(){
+  redirect("/director/users");
+}
