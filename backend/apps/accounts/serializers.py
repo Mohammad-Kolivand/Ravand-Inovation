@@ -9,7 +9,6 @@ User = get_user_model()
 
 
 class UserSerializer(serializers.ModelSerializer):
-    is_phone_verified = serializers.BooleanField(read_only=True)
     roles = serializers.SerializerMethodField()
 
     def get_roles(self, user):
@@ -26,9 +25,6 @@ class UserSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
-            "phone_number",
-            "phone_verified_at",
-            "is_phone_verified",
             "first_name",
             "last_name",
             "must_change_password",
@@ -38,9 +34,6 @@ class UserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id",
-            "phone_number",
-            "phone_verified_at",
-            "is_phone_verified",
             "must_change_password",
             "last_login",
             "date_joined",
