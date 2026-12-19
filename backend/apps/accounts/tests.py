@@ -59,13 +59,13 @@ class AdminUserManagementAPITests(APITestCase):
                 "email": "editor@example.test",
                 "password": "A-different-strong-password-2026!",
                 "password_confirm": "A-different-strong-password-2026!",
-                "roles": ["Content Manager"],
+                "roles": ["Content Admin"],
             },
             format="json",
         )
         self.assertEqual(response.status_code, 201)
         user = User.objects.get(username="content_editor")
-        self.assertTrue(user.groups.filter(name=get_role_group_name("Content Manager")).exists())
+        self.assertTrue(user.groups.filter(name=get_role_group_name("Content Admin")).exists())
         self.assertTrue(user.must_change_password)
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)

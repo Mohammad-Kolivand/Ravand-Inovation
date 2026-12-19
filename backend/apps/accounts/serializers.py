@@ -18,7 +18,7 @@ class UserSerializer(serializers.ModelSerializer):
         group_names = user.groups.filter(
             name__startswith=ROLE_GROUP_PREFIX
         ).values_list("name", flat=True)
-        return [name[len(ROLE_GROUP_PREFIX):] for name in group_names]
+        return sorted({"Director" if name.endswith("Administrator") else "Content Admin" if name.endswith(("Content Manager", "Product Manager", "SEO Manager")) else name[len(ROLE_GROUP_PREFIX):] for name in group_names})
 
     class Meta:
         model = User
