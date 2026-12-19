@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.contrib.auth.tokens import default_token_generator
+from django.core import mail
 from django.test import override_settings
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -28,6 +29,16 @@ class PasswordRecoveryTests(APITestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertIn("If an eligible account exists", response.data["message"])
+
+    def test_password_reset_request_sends_email_for_verified_account(self):
+        response = self.client.post(
+            "/api/v1/auth/password/reset/",
+            {"email": self.user.email},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("reset-password", mail.outbox[0].body)
 
     def test_password_can_be_reset_with_valid_token(self):
         uid = urlsafe_base64_encode(force_bytes(self.user.pk))
