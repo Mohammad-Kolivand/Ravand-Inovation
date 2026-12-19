@@ -298,6 +298,8 @@ class UserListView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         user = serializer.save()
+        if not user.email_verified:
+            send_verification_email(user)
         AuditLogService.log(
             user=self.request.user,
             action="CREATE_USER",
