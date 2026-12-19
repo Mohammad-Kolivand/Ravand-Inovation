@@ -318,6 +318,8 @@ class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def perform_update(self, serializer):
         user = serializer.save()
+        if not user.email_verified:
+            send_verification_email(user)
         AuditLogService.log(
             user=self.request.user,
             action="UPDATE_USER",
