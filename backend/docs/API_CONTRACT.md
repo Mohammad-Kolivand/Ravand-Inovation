@@ -147,3 +147,19 @@ This contract describes the endpoints currently implemented in the Django backen
 - `POST /api/v1/auth/login/`: unverified email addresses are rejected.
 
 The frontend must configure `EMAIL_VERIFICATION_URL` and `PASSWORD_RESET_URL` to its actual verification and password-reset pages. Those pages should read the query parameters and POST them to the corresponding API endpoints.
+
+
+## Employer and HR additions
+
+- `GET /api/v1/careers/employer/applications/{id}/resume/`: downloads a resume only when its malware scan is clean and the application belongs to the employer's own job. The response is private and non-cacheable.
+- `GET /api/v1/careers/admin/applications/export/`: HR/Admin-only CSV export. Optional filters: `status` and `job`.
+- `PATCH /api/v1/careers/employer/applications/{id}/` and `PATCH /api/v1/careers/admin/applications/{id}/`: accept permitted status transitions and an internal note. A status change triggers an email notification to the applicant contact address.
+- `PATCH /api/v1/careers/employer/jobs/{slug}/`: update an employer-owned job posting. `DELETE` archives the posting rather than deleting it.
+- `GET /api/v1/careers/employer/dashboard/`: counts only jobs and applications owned by the authenticated employer.
+
+## User administration
+
+- `GET /api/v1/auth/users/`: Administrator-only paginated user list.
+- `POST /api/v1/auth/users/`: create a user, assign roles, require a password change and send an email verification link.
+- `PATCH /api/v1/auth/users/{id}/`: update user details, role assignment or active status. Changing an email address resets its verification state and sends a new verification email.
+- `DELETE /api/v1/auth/users/{id}/`: deactivate the user; it does not physically delete the account.
