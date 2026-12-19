@@ -2,15 +2,8 @@ import uuid
 from datetime import timedelta
 
 from django.contrib.auth.models import AbstractUser
-from django.core.validators import RegexValidator
 from django.db import models
 from django.utils import timezone
-
-
-phone_validator = RegexValidator(
-    regex=r"^\+[1-9]\d{7,14}$",
-    message="Enter a valid phone number in international format.",
-)
 
 
 class User(AbstractUser):
@@ -19,20 +12,6 @@ class User(AbstractUser):
     email = models.EmailField(
         unique=True,
         db_index=True,
-        null=True,
-        blank=True,
-    )
-
-    phone_number = models.CharField(
-        max_length=16,
-        unique=True,
-        null=True,
-        blank=True,
-        validators=[phone_validator],
-        db_index=True,
-    )
-
-    phone_verified_at = models.DateTimeField(
         null=True,
         blank=True,
     )
@@ -48,11 +27,7 @@ class User(AbstractUser):
         ordering = ["-date_joined"]
 
     def __str__(self):
-        return self.phone_number or self.username
-
-    @property
-    def is_phone_verified(self):
-        return self.phone_verified_at is not None
+        return self.username
 
     def lock_account(self, duration_minutes=30):
         self.locked_until = timezone.now() + timedelta(
