@@ -181,7 +181,10 @@ class UserRolesField(serializers.Field):
         if invalid_roles:
             raise serializers.ValidationError({"invalid_roles": invalid_roles})
 
-        return list(dict.fromkeys(data))
+        roles = list(dict.fromkeys(data))
+        if len(roles) > 1:
+            raise serializers.ValidationError("A staff account can have only one role.")
+        return roles
 
 
 class AdminUserSerializer(serializers.ModelSerializer):

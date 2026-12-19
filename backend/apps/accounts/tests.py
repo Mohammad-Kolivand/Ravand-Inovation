@@ -44,7 +44,7 @@ class AdminUserManagementAPITests(APITestCase):
             password="A-strong-admin-password-2026",
         )
         group, _ = Group.objects.get_or_create(
-            name=get_role_group_name("Administrator")
+            name=get_role_group_name("Director")
         )
         cls.admin.groups.add(group)
 
@@ -69,6 +69,21 @@ class AdminUserManagementAPITests(APITestCase):
         self.assertTrue(user.must_change_password)
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
+
+    def test_staff_user_cannot_receive_multiple_roles(self):
+        response = self.client.post(
+            "/api/v1/auth/users/",
+            {
+                "username": "multi_role_user",
+                "email": "multi-role@example.test",
+                "password": "A-different-strong-password-2026!",
+                "password_confirm": "A-different-strong-password-2026!",
+                "roles": ["Content Admin", "HR Manager"],
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(User.objects.filter(username="multi_role_user").exists())
 
     def test_administrator_can_update_user_roles(self):
         user = User.objects.create_user(
