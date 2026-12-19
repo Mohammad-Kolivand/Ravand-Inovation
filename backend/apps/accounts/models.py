@@ -15,6 +15,7 @@ class User(AbstractUser):
         null=True,
         blank=True,
     )
+    email_verified = models.BooleanField(default=False)
 
     must_change_password = models.BooleanField(default=False)
     last_login_ip = models.GenericIPAddressField(null=True, blank=True)
