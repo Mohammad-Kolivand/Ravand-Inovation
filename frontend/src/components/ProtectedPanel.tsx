@@ -35,7 +35,7 @@ export default function ProtectedPanel({allowed,title,children,allowAny=false,al
         }
         const isAllowed=allowAll || (allowAny ? roles.length===0 : allowed.some(role=>roles.includes(role)));
         if(!isAllowed) {
-          if(active) router.replace(data.roles?.length ? getWorkspace(roles) : "/login");
+          if(active) router.replace(getWorkspace(roles));
           return;
         }
         if(active) setUser(data);
