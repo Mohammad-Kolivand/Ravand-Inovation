@@ -1,121 +1,112 @@
-# راهنمای استقرار بک‌اند Ravand
+# راه‌اندازی و آماده‌سازی بک‌اند Ravand
 
-ساختار مخزن فعلی:
+این راهنما برای توسعه و آزمایش محلی نوشته شده است. استقرار نهایی روی سرور خود پروژه، پس از تکمیل توسعه و اتصال فرانت‌اند، در مرحله‌ای جداگانه انجام می‌شود.
 
-    Ravand-Inovation/
-    ├── backend/
-    └── frontend/   (فعلاً خالی)
+## پیش‌نیازهای توسعه
 
-## اجرای محلی با Docker Compose
+- Docker و Docker Compose
+- Git
+- حداقل 4 گیگابایت RAM آزاد برای اجرای هم‌زمان PostgreSQL، Redis، API و ClamAV
+- پورت‌های محلی 5433، 6380، 8000 و 8080 آزاد باشند.
 
-از پوشه backend اجرا کنید:
+## اجرای محلی
+
+از پوشه backend:
 
     cp .env.example .env
 
-در فایل .env مقدار POSTGRES_PASSWORD را با یک رمز محلی قوی جایگزین کنید. سپس:
+در فایل `.env` مقدارهای `DJANGO_SECRET_KEY` و `POSTGRES_PASSWORD` را برای محیط محلی تغییر دهید. سپس اجرا کنید:
 
     docker compose up --build -d
     docker compose ps
-    docker compose logs -f api nginx db clamav
+
+برای مشاهده لاگ‌ها:
+
+    docker compose logs -f api db redis clamav nginx
+
+پس از سالم شدن سرویس‌ها، API در آدرس‌های زیر در دسترس است:
+
+- API مستقیم: http://127.0.0.1:8000
+- API از مسیر Nginx: http://127.0.0.1:8080
+- Readiness و اتصال دیتابیس: http://127.0.0.1:8000/health/
+- Liveness: http://127.0.0.1:8000/health/live/
+- Swagger: http://127.0.0.1:8000/api/docs/
+- OpenAPI: http://127.0.0.1:8000/api/schema/
+
+برای ساخت مدیر اولیه:
+
     docker compose exec api python manage.py createsuperuser
 
-- Nginx: http://127.0.0.1:8080
-- API مستقیم برای عیب‌یابی محلی: http://127.0.0.1:8000
-- Readiness و اتصال دیتابیس: /health/
-- Liveness: /health/live/
-- Swagger: /api/docs/
-- OpenAPI: /api/schema/
-
-برای اجرای worker محلی، فقط در صورت نیاز به taskهای پس‌زمینه:
+برای اجرای worker وظایف پس‌زمینه، در صورت نیاز:
 
     docker compose --profile workers up -d celery-worker
 
-## تنظیم فضای ذخیره‌سازی Production
+## تنظیمات توسعه
 
-در Production از دیسک موقت کانتینر برای فایل‌های کاربر استفاده نکنید. بک‌اند از دو bucket مجزا در فضای S3-compatible پشتیبانی می‌کند:
+- ایمیل‌ها در حالت پیش‌فرض به کنسول بک‌اند نوشته می‌شوند؛ لینک تأیید و بازیابی رمز را از لاگ سرویس API بردارید.
+- محیط محلی از HTTP استفاده می‌کند؛ مقدار `DJANGO_DEBUG` از `.env` خوانده می‌شود تا کوکی‌های نشست و CSRF در مرورگر محلی قابل استفاده باشند.
+- دیتابیس Compose از PostgreSQL استفاده می‌کند، حتی اگر مقدار `DB_ENGINE` در فایل نمونه SQLite باشد.
+- Redis برای cache و صف Celery اجرا می‌شود.
+- ClamAV برای اسکن رزومه‌ها فعال است. اولین راه‌اندازی ممکن است به‌دلیل دریافت امضاهای ضدبدافزار زمان‌بر باشد.
+- فایل‌های رزومه در volume خصوصی جدا از رسانه عمومی نگهداری می‌شوند و از Nginx به‌صورت عمومی سرو نمی‌شوند.
+- برای اجرای فرانت‌اند، مقدار `NEXT_PUBLIC_API_URL` باید به API مستقیم محلی اشاره کند و مبدأ فرانت‌اند در `CORS_ALLOWED_ORIGINS` و `CSRF_TRUSTED_ORIGINS` ثبت شده باشد.
 
-1. Media bucket برای فایل‌های کتابخانه رسانه.
-2. Private resume bucket برای رزومه‌ها؛ باید private باشد و دسترسی مستقیم عمومی نداشته باشد.
+## فضای ذخیره‌سازی فایل‌ها
 
-متغیرهای لازم:
+در توسعه محلی، فایل‌های رسانه و رزومه در volumeهای Docker نگهداری می‌شوند. رزومه‌ها در مسیر خصوصی قرار می‌گیرند و URL عمومی ندارند.
 
-- USE_S3_STORAGE=True
-- AWS_ACCESS_KEY_ID
-- AWS_SECRET_ACCESS_KEY
-- AWS_STORAGE_BUCKET_NAME
-- AWS_PRIVATE_RESUME_BUCKET_NAME
-- AWS_S3_REGION_NAME
-- AWS_S3_ENDPOINT_URL فقط برای ارائه‌دهنده‌هایی که endpoint اختصاصی دارند.
+برای محیط نهایی، استفاده از فضای ذخیره‌سازی پایدار و جداگانه برای رسانه عمومی و رزومه خصوصی توصیه می‌شود. در صورت استفاده از فضای S3-compatible، این متغیرها باید در محیط مقصد تنظیم شوند:
 
-برای هر دو bucket رمزنگاری در حالت سکون و versioning را فعال کنید. دسترسی عمومی به bucket رزومه‌ها ممنوع است. فایل‌های رزومه فقط از endpoint مجاز دانلود و پس از اسکن موفق ClamAV ارائه می‌شوند. URL عمومی برای رزومه تولید نمی‌شود.
+- `USE_S3_STORAGE=True`
+- `AWS_ACCESS_KEY_ID`
+- `AWS_SECRET_ACCESS_KEY`
+- `AWS_STORAGE_BUCKET_NAME`
+- `AWS_PRIVATE_RESUME_BUCKET_NAME`
+- `AWS_S3_REGION_NAME`
+- `AWS_S3_ENDPOINT_URL` (در صورت نیاز ارائه‌دهنده)
 
-MEDIA_UPLOADS_ENABLED در Production فقط زمانی فعال باشد که bucketها و دسترسی‌های ذخیره‌سازی واقعاً آزمایش شده باشند. تنظیمات نمونه در .env.example قرار دارد.
+Bucket رزومه باید خصوصی باشد. دسترسی مستقیم عمومی به رزومه‌ها ممنوع است و دانلود فقط از endpoint مجاز و پس از اسکن موفق امکان‌پذیر است.
 
-## ClamAV
+## ایمیل
 
-رزومه‌های استخدام قبل از دانلود باید اسکن شوند. اگر ClamAV در دسترس نباشد، درخواست آپلود fail-closed می‌شود و فایل پذیرفته نخواهد شد.
+برای توسعه، backend کنسولی ایمیل کافی است. پیش از استفاده واقعی باید SMTP معتبر تنظیم شود:
 
-Docker Compose سرویس ClamAV را به‌صورت محلی اجرا می‌کند. Blueprint مربوط به Render نیز یک private service جداگانه برای ClamAV تعریف می‌کند.
+- `EMAIL_HOST`
+- `EMAIL_PORT`
+- `EMAIL_HOST_USER`
+- `EMAIL_HOST_PASSWORD`
+- `EMAIL_USE_TLS`
+- `DEFAULT_FROM_EMAIL`
+- `EMAIL_VERIFICATION_URL`
+- `PASSWORD_RESET_URL`
 
-## استقرار Render
+رمز SMTP و سایر secretها نباید در Git یا پیام‌های عمومی قرار بگیرند.
 
-فایل Blueprint در backend/render.yaml است. هنگام اتصال مخزن در Render، مسیر Blueprint را روی همین فایل تنظیم کنید. سرویس وب باید rootDir برابر backend داشته باشد.
+## آزمون‌های بک‌اند
 
-Blueprint فعلی از منابع paid استفاده می‌کند:
-- Web service: 0.5c-512mb
-- PostgreSQL: 0.1c-256mb
-- ClamAV private service: 1c-2g به‌همراه دیسک داده امضاها
-- Key Value فعلاً برای cache/queue تعریف شده است.
-
-قبل از Sync کردن Blueprint هزینه و منابع را در داشبورد Render بررسی کنید. این تغییرات در فایل YAML به‌تنهایی هیچ منبعی را ایجاد یا Deploy نمی‌کنند.
-
-برای سرویس موجود، متغیرهای دارای sync: false را باید دستی در Environment سرویس تنظیم کنید؛ Render هنگام Sync یک Blueprint موجود الزاماً برای این مقادیر دوباره prompt نشان نمی‌دهد. مقادیر S3 باید قبل از Deploy نسخه‌ای که USE_S3_STORAGE=True دارد ثبت شوند.
-
-## دیتابیس و پشتیبان‌گیری
-
-- از Render Postgres با پلن paid یا دیتابیس مدیریت‌شده معادل استفاده کنید.
-- PITR/backup دیتابیس را در داشبورد بررسی و فعال نگه دارید.
-- bucketهای رسانه و رزومه باید versioning و سیاست نگهداری مشخص داشته باشند.
-- حداقل یک بار بازیابی آزمایشی دیتابیس و فایل‌ها انجام دهید؛ وجود backup بدون آزمون restore کافی نیست.
-- کلیدهای S3، رمز دیتابیس، DJANGO_SECRET_KEY و DSN مانیتورینگ را در Git commit نکنید.
-
-## مانیتورینگ و لاگ
-
-- لاگ‌ها به stdout/stderr فرستاده می‌شوند تا در لاگ‌های پلتفرم میزبانی قابل مشاهده باشند.
-- Render برای CPU، حافظه، درخواست‌ها و دیتابیس نمودارهای Metrics دارد.
-- برای گزارش خطاهای برنامه، SENTRY_DSN را تنظیم کنید. اگر DSN خالی باشد، Sentry غیرفعال می‌ماند.
-- مسیر /health/ اتصال دیتابیس را بررسی می‌کند و برای health check سرویس مناسب است.
-- هشدارهای مصرف دیسک/فضای bucket، خطاهای 5xx، شکست health check و خطاهای دیتابیس را در داشبورد میزبان تنظیم کنید.
-
-## بررسی پیش از انتشار
+از پوشه backend و در محیط مجازی دارای وابستگی‌ها:
 
     python manage.py check
-    python manage.py check --deploy
     python manage.py makemigrations --check --dry-run
     python manage.py test
     python manage.py spectacular --file /tmp/openapi.yaml --validate --fail-on-warn
 
-همچنین باید موارد زیر در محیط واقعی آزمایش شوند:
+در Docker:
 
-- ورود، خروج، CSRF و نقش‌های دسترسی.
-- آپلود و دانلود رزومه فقط پس از اسکن موفق.
-- رد فایل در زمان قطعی ClamAV.
-- ذخیره فایل پس از Deploy مجدد.
-- بازیابی backup دیتابیس و فایل‌ها.
-- HTTPS، CORS، CSRF origins و دامنه‌های واقعی.
-- هشدارهای Sentry و لاگ‌های عملیاتی.
+    docker compose exec api python manage.py check
+    docker compose exec api python manage.py test
 
-این مخزن کد و پیکربندی را آماده می‌کند؛ ایجاد منابع واقعی، واردکردن کلیدهای محرمانه، اتصال دامنه، تأیید سیاست حریم خصوصی و اجرای آزمون restore باید در حساب زیرساخت مقصد انجام شود.
+## بررسی‌های لازم پیش از تحویل بک‌اند به فرانت‌اند
 
+- ثبت‌نام، تأیید ایمیل، ارسال مجدد لینک و بازیابی رمز.
+- ورود، خروج، CSRF و حفظ نشست مرورگر.
+- کنترل دسترسی نقش‌ها و مالکیت کارفرما روی فرصت‌های شغلی و درخواست‌ها.
+- فهرست عمومی مشاغل، جزئیات، ثبت درخواست و مشاهده درخواست‌های خود کارجو.
+- آپلود PDF، رد فایل نامعتبر و رد آپلود در صورت در دسترس نبودن ClamAV.
+- عدم امکان دانلود رزومه توسط کاربر غیرمجاز یا قبل از اسکن موفق.
+- پنل کارفرما، پنل HR/Admin و خروجی CSV.
+- قرارداد OpenAPI و سازگاری پاسخ‌ها با کلاینت فرانت‌اند.
 
-## Email authentication and notifications
+## یادداشت مرحله سرور
 
-Production must use a real SMTP provider. Configure EMAIL_HOST, EMAIL_PORT, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, EMAIL_USE_TLS and DEFAULT_FROM_EMAIL in the hosting environment. Also set EMAIL_VERIFICATION_URL and PASSWORD_RESET_URL to the frontend routes that process the uid/token query parameters. Never commit SMTP credentials.
-
-## Basic load smoke test
-
-Install k6 on a trusted test machine and run the public endpoint smoke test against a staging deployment:
-
-    BASE_URL=https://staging-api.example.com k6 run tests/load/public-api-smoke.js
-
-The script exercises only the public liveness and job-list endpoints with a small ramp-up. It is not a substitute for a production-capacity test. Increase virtual users only after checking the staging resource limits and monitoring database, CPU and memory.
+جزئیات استقرار روی سرور، دامنه و TLS، reverse proxy، firewall، backup/restore، سیاست نگهداری فایل‌ها و مانیتورینگ را پس از پایان توسعه و با توجه به سیستم‌عامل و ساختار سرور واقعی تعیین می‌کنیم. این مرحله خارج از محدوده اجرای محلی فعلی است.
