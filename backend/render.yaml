@@ -84,6 +84,10 @@ services:
         value: "https://ravand-innovation.vercel.app,https://ravand-innovation-git-feature-backend-b53ffa-mohammad-kolivand.vercel.app"
       - key: CSRF_TRUSTED_ORIGINS
         value: "https://ravand-innovation.vercel.app,https://ravand-innovation-git-feature-backend-b53ffa-mohammad-kolivand.vercel.app"
+      - key: CSRF_COOKIE_SAMESITE
+        value: "None"
+      - key: SESSION_COOKIE_SAMESITE
+        value: "None"
       - key: PRIVATE_MEDIA_ROOT
         value: /app/private_media
       - key: RESUME_VIRUS_SCAN_ENABLED
