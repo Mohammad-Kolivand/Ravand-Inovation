@@ -2,7 +2,7 @@ from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView, TokenVerifyView
 
 from . import views
-from .otp_views import CSRFTokenView, SessionLogoutView
+from .session_views import CSRFTokenView, SessionLogoutView
 
 urlpatterns = [
     path('login/', views.LoginView.as_view(), name='login'),
