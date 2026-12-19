@@ -432,11 +432,27 @@ class EmployerJobDetailView(generics.RetrieveUpdateDestroyAPIView):
         return queryset.filter(created_by=self.request.user)
 
     def perform_update(self, serializer):
-        serializer.save(updated_by=self.request.user)
+        job = serializer.save(updated_by=self.request.user)
+        AuditLogService.log(
+            user=self.request.user,
+            action="EMPLOYER_UPDATE_JOB",
+            resource_type="job_posting",
+            resource_id=job.id,
+            details={"title": job.title},
+            request=self.request,
+        )
 
     def perform_destroy(self, instance):
         instance.status = JobPosting.Status.ARCHIVED
         instance.save(update_fields=["status", "updated_at"])
+        AuditLogService.log(
+            user=self.request.user,
+            action="EMPLOYER_ARCHIVE_JOB",
+            resource_type="job_posting",
+            resource_id=instance.id,
+            details={"title": instance.title},
+            request=self.request,
+        )
 
 
 class EmployerApplicationListView(generics.ListAPIView):
