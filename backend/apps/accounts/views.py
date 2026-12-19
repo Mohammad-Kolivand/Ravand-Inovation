@@ -14,7 +14,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from apps.audit_logs.services import AuditLogService
 from apps.core.permissions import HasRavandRole
 
-from .authentication import CSRFEnforcedSessionAuthentication, get_tokens_for_user
+from .authentication import CSRFProtectedSessionAuthentication, get_tokens_for_user
 from .serializers import (
     APIMessageResponseSerializer,
     ChangePasswordSerializer,
