@@ -93,9 +93,10 @@ class LoginView(APIView):
         username = serializer.validated_data["username"]
         password = serializer.validated_data["password"]
 
-        try:
-            user = User.objects.get(username=username)
-        except User.DoesNotExist:
+        user = User.objects.filter(username=username).first()
+        if user is None:
+            user = User.objects.filter(email__iexact=username).first()
+        if user is None:
             return Response(
                 {"success": False, "data": None, "message": "Invalid credentials."},
                 status=status.HTTP_401_UNAUTHORIZED,
