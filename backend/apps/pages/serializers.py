@@ -18,7 +18,7 @@ class PageListSerializer(serializers.ModelSerializer):
         model = Page
         fields = ['id', 'title', 'slug', 'template', 'status', 'sections_count', 'created_at']
 
-    def get_sections_count(self, obj):
+    def get_sections_count(self, obj) -> int:
         return obj.sections.count()
 
 
