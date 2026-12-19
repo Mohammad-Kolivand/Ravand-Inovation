@@ -213,6 +213,21 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "SORT_OPERATIONS": True,
+    "ENUM_NAME_OVERRIDES": {
+        "ContactMessageStatusEnum": [
+            ("new", "New"),
+            ("in_progress", "In progress"),
+            ("resolved", "Resolved"),
+            ("spam", "Spam"),
+        ],
+        "JobApplicationStatusEnum": [
+            ("submitted", "Submitted"),
+            ("reviewing", "Reviewing"),
+            ("shortlisted", "Shortlisted"),
+            ("rejected", "Rejected"),
+            ("hired", "Hired"),
+        ],
+    },
 }
 
 LANGUAGE_CODE = config("DJANGO_LANGUAGE_CODE", default="en-us")
