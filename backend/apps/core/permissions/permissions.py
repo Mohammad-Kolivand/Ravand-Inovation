@@ -11,14 +11,13 @@ def user_has_ravand_role(user, required_roles):
         return True
     if not required_roles:
         return False
-    names = set(user.groups.values_list("name", flat=True))
-    assigned = {name.removeprefix("Ravand | ") for name in names if name.startswith("Ravand | ")}
-    if "Director" in assigned or "Administrator" in assigned:
-        return True
-    if "Administrator" in required_roles and len(required_roles) == 1:
-        return False
-    if ({"Content Admin", "Content Manager", "Product Manager", "SEO Manager"} & assigned) and set(required_roles).intersection(CONTENT_ALIASES | {"Content Admin"}):
-        return True
+    assigned = {
+        name.removeprefix("Ravand | ")
+        for name in user.groups.values_list("name", flat=True)
+        if name.startswith("Ravand | ")
+    }
+    assigned.discard("Director")
+    assigned.discard("Administrator")
     return bool(assigned.intersection(required_roles))
 
 
@@ -26,7 +25,7 @@ class IsAdminUser(BasePermission):
     message = "Director access is required."
 
     def has_permission(self, request, view):
-        return bool(request.user and request.user.is_authenticated and (request.user.is_superuser or ("Ravand | Director" in request.user.groups.values_list("name", flat=True) or "Ravand | Administrator" in request.user.groups.values_list("name", flat=True))))
+        return bool(request.user and request.user.is_authenticated and request.user.is_superuser)
 
 
 class HasRavandRole(BasePermission):
