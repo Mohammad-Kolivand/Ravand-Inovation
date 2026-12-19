@@ -15,7 +15,7 @@ def user_has_ravand_role(user, required_roles):
     assigned = {name.removeprefix("Ravand | ") for name in names if name.startswith("Ravand | ")}
     if "Director" in assigned:
         return True
-    if "Administrator" in required_roles:
+    if "Administrator" in required_roles and len(required_roles) == 1:
         return False
     if "Content Admin" in assigned and set(required_roles).intersection(CONTENT_ALIASES | {"Content Admin"}):
         return True

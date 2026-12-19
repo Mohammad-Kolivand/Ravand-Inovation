@@ -14,7 +14,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_roles(self, user) -> list[str]:
         if user.is_superuser:
-            return ["Administrator"]
+            return ["Director"]
         group_names = user.groups.filter(
             name__startswith=ROLE_GROUP_PREFIX
         ).values_list("name", flat=True)
