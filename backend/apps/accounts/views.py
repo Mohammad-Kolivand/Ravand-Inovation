@@ -20,6 +20,8 @@ from .serializers import (
     ChangePasswordSerializer,
     LoginResponseSerializer,
     LoginSerializer,
+    RegisterSerializer,
+    RegisterResponseSerializer,
     LogoutRequestSerializer,
     UpdateProfileSerializer,
     AdminUserCreateSerializer,
@@ -28,6 +30,42 @@ from .serializers import (
 )
 
 User = get_user_model()
+
+
+class RegisterView(APIView):
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "registration"
+    serializer_class = RegisterSerializer
+
+    @extend_schema(
+        request=RegisterSerializer,
+        responses={
+            201: RegisterResponseSerializer,
+            400: APIMessageResponseSerializer,
+        },
+    )
+    def post(self, request):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+
+        AuditLogService.log(
+            user=user,
+            action="REGISTER",
+            details={"ip": request.META.get("REMOTE_ADDR")},
+            request=request,
+        )
+
+        return Response(
+            {
+                "success": True,
+                "data": UserSerializer(user).data,
+                "message": "Account created successfully.",
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class LoginView(APIView):
