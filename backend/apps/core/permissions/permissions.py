@@ -1,55 +1,36 @@
 from rest_framework.permissions import BasePermission
-
 from apps.accounts.roles import get_role_group_name
+
+CONTENT_ALIASES = {"Content Manager", "Product Manager", "SEO Manager"}
 
 
 def user_has_ravand_role(user, required_roles):
     if not user or not user.is_authenticated:
         return False
-
     if user.is_superuser:
         return True
-
     if not required_roles:
         return False
-
-    group_names = [
-        get_role_group_name(role)
-        for role in required_roles
-    ]
-
-    return user.groups.filter(name__in=group_names).exists()
+    names = set(user.groups.values_list("name", flat=True))
+    assigned = {name.removeprefix("Ravand | ") for name in names if name.startswith("Ravand | ")}
+    if "Director" in assigned:
+        return True
+    if "Administrator" in required_roles:
+        return False
+    if "Content Admin" in assigned and set(required_roles).intersection(CONTENT_ALIASES | {"Content Admin"}):
+        return True
+    return bool(assigned.intersection(required_roles))
 
 
 class IsAdminUser(BasePermission):
-    """
-    Legacy permission for staff and superuser accounts.
-    """
-
-    message = "Administrator access is required."
+    message = "Director access is required."
 
     def has_permission(self, request, view):
-        user = request.user
-
-        return bool(
-            user
-            and user.is_authenticated
-            and (user.is_staff or user.is_superuser)
-        )
+        return bool(request.user and request.user.is_authenticated and (request.user.is_superuser or "Director" in request.user.groups.values_list("name", flat=True)))
 
 
 class HasRavandRole(BasePermission):
-    """
-    Check whether the user belongs to one of the roles
-    declared on the API view.
-    """
-
-    message = "You do not have the required administrator role."
+    message = "You do not have the required role."
 
     def has_permission(self, request, view):
-        required_roles = getattr(view, "required_roles", [])
-
-        return user_has_ravand_role(
-            request.user,
-            required_roles,
-        )
+        return user_has_ravand_role(request.user, getattr(view, "required_roles", []))

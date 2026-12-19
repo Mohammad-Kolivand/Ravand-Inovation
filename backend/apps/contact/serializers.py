@@ -1,7 +1,6 @@
 from django.conf import settings
 from django.utils import timezone
 from rest_framework import serializers
-
 from .models import ContactMessage
 
 
@@ -11,15 +10,7 @@ class ContactMessageCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ContactMessage
-        fields = [
-            "name",
-            "email",
-            "phone_number",
-            "subject",
-            "message",
-            "privacy_consent",
-            "privacy_notice_version",
-        ]
+        fields = ["name", "email", "phone_number", "subject", "message", "privacy_consent", "privacy_notice_version"]
 
     def validate_name(self, value):
         value = value.strip()
@@ -41,16 +32,12 @@ class ContactMessageCreateSerializer(serializers.ModelSerializer):
 
     def validate_privacy_consent(self, value):
         if not value:
-            raise serializers.ValidationError(
-                "Consent to the contact privacy notice is required."
-            )
+            raise serializers.ValidationError("Consent to the privacy notice is required.")
         return value
 
     def validate_privacy_notice_version(self, value):
         if value != settings.CONTACT_PRIVACY_NOTICE_VERSION:
-            raise serializers.ValidationError(
-                "The privacy notice has changed. Please review the current notice."
-            )
+            raise serializers.ValidationError("The privacy notice has changed. Please review it.")
         return value
 
     def create(self, validated_data):
@@ -59,35 +46,22 @@ class ContactMessageCreateSerializer(serializers.ModelSerializer):
         return ContactMessage.objects.create(**validated_data)
 
 
+class ConsultationCreateSerializer(ContactMessageCreateSerializer):
+    activity_domain = serializers.ChoiceField(choices=ContactMessage.ActivityDomain.choices)
+
+    class Meta(ContactMessageCreateSerializer.Meta):
+        fields = ContactMessageCreateSerializer.Meta.fields + ["activity_domain"]
+
+    def create(self, validated_data):
+        validated_data["request_type"] = ContactMessage.RequestType.CONSULTATION
+        return super().create(validated_data)
+
+
 class AdminContactMessageSerializer(serializers.ModelSerializer):
     class Meta:
         model = ContactMessage
-        fields = [
-            "id",
-            "name",
-            "email",
-            "phone_number",
-            "subject",
-            "message",
-            "status",
-            "internal_note",
-            "privacy_consent_at",
-            "privacy_notice_version",
-            "created_at",
-            "updated_at",
-        ]
-        read_only_fields = [
-            "id",
-            "name",
-            "email",
-            "phone_number",
-            "subject",
-            "message",
-            "privacy_consent_at",
-            "privacy_notice_version",
-            "created_at",
-            "updated_at",
-        ]
+        fields = ["id", "name", "email", "phone_number", "subject", "message", "request_type", "activity_domain", "status", "internal_note", "privacy_consent_at", "privacy_notice_version", "created_at", "updated_at"]
+        read_only_fields = ["id", "name", "email", "phone_number", "subject", "message", "request_type", "activity_domain", "privacy_consent_at", "privacy_notice_version", "created_at", "updated_at"]
 
 
 class ContactPrivacyNoticeVersionSerializer(serializers.Serializer):
