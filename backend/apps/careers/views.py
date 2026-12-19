@@ -411,6 +411,7 @@ class EmployerJobListCreateView(generics.ListCreateAPIView):
 
 
 class EmployerJobDetailView(generics.RetrieveUpdateDestroyAPIView):
+    lookup_field = "slug"
     permission_classes = [HasRavandRole]
     required_roles = ["Administrator", "Employer"]
     serializer_class = JobPostingSerializer
