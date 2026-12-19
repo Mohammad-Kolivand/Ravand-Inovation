@@ -16,8 +16,8 @@ cp .env.example .env
 docker compose up --build -d
 ```
 
-API: http://127.0.0.1:8000  
-Swagger: http://127.0.0.1:8000/api/docs/
+API: http://localhost:8000  
+Swagger: http://localhost:8000/api/docs/
 
 ## اجرای فرانت‌اند
 
