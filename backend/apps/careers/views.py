@@ -1,8 +1,9 @@
+import csv
 from django.conf import settings
 from django.db import IntegrityError
 from django.core.mail import send_mail
 from django.db.models import Q
-from django.http import FileResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
@@ -498,3 +499,58 @@ class EmployerDashboardView(APIView):
             ).count(),
         }
         return Response(data)
+
+
+
+class AdminApplicationExportView(APIView):
+    permission_classes = [HasRavandRole]
+    required_roles = CAREERS_ROLES
+
+    def get(self, request):
+        applications = JobApplication.objects.select_related(
+            "job", "applicant", "reviewed_by"
+        ).order_by("-submitted_at")
+        status_filter = request.query_params.get("status")
+        job_filter = request.query_params.get("job")
+        if status_filter:
+            applications = applications.filter(status=status_filter)
+        if job_filter:
+            applications = applications.filter(job_id=job_filter)
+
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="ravand-applications.csv"'
+        response["Cache-Control"] = "private, no-store, max-age=0"
+        response.write("\ufeff")
+        writer = csv.writer(response)
+        writer.writerow([
+            "Application ID",
+            "Job",
+            "Applicant",
+            "Email",
+            "Phone",
+            "Status",
+            "Scan Status",
+            "Submitted At",
+            "Reviewed At",
+        ])
+        for application in applications.iterator(chunk_size=500):
+            writer.writerow([
+                application.pk,
+                application.job.title,
+                application.full_name,
+                application.email or application.applicant.email,
+                application.phone_number,
+                application.get_status_display(),
+                application.get_scan_status_display(),
+                application.submitted_at.isoformat(),
+                application.reviewed_at.isoformat() if application.reviewed_at else "",
+            ])
+
+        AuditLogService.log(
+            user=request.user,
+            action="EXPORT_JOB_APPLICATIONS",
+            resource_type="job_application",
+            details={"status": status_filter, "job": job_filter},
+            request=request,
+        )
+        return response
