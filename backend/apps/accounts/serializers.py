@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_field
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
@@ -11,7 +12,7 @@ User = get_user_model()
 class UserSerializer(serializers.ModelSerializer):
     roles = serializers.SerializerMethodField()
 
-    def get_roles(self, user):
+    def get_roles(self, user) -> list[str]:
         if user.is_superuser:
             return ["Administrator"]
         group_names = user.groups.filter(
@@ -161,6 +162,7 @@ class APIMessageResponseSerializer(serializers.Serializer):
 
 
 
+@extend_schema_field(serializers.ListField(child=serializers.CharField()))
 class UserRolesField(serializers.Field):
     def to_representation(self, user):
         role_names = user.groups.filter(
