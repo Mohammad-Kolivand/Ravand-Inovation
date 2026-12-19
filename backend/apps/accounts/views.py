@@ -317,8 +317,9 @@ class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = User.objects.all()
 
     def perform_update(self, serializer):
+        previous_email = serializer.instance.email
         user = serializer.save()
-        if not user.email_verified:
+        if user.email != previous_email and not user.email_verified:
             send_verification_email(user)
         AuditLogService.log(
             user=self.request.user,
