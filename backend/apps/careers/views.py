@@ -401,6 +401,8 @@ class EmployerJobListCreateView(generics.ListCreateAPIView):
     pagination_class = StandardResultsPagination
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return JobPosting.objects.none()
         queryset = JobPosting.objects.all()
         if self.request.user.is_superuser or self.request.user.groups.filter(
             name=get_role_group_name("Administrator")
@@ -470,6 +472,8 @@ class EmployerApplicationListView(generics.ListAPIView):
     ordering = ["-submitted_at"]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return JobApplication.objects.none()
         queryset = JobApplication.objects.select_related(
             "job", "applicant", "reviewed_by"
         )
