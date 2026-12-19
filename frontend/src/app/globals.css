@@ -53,6 +53,7 @@ button,a{transition:.18s ease}
 .pill{display:inline-flex;background:#f2eff9;color:#62517e;border-radius:999px;padding:3px 10px;font-size:11px}
 .job-card p{color:var(--muted);font-size:13px;margin:0}
 .job-card .text-link{margin-top:auto;padding-top:10px}
+.job-detail-layout{display:grid;grid-template-columns:1.1fr .9fr;gap:24px}
 .page-head{padding:46px 0 26px;background:var(--soft)}
 .page-head h1{font-size:32px;margin:0 0 4px}
 .page-head p{margin:0;color:var(--muted)}
