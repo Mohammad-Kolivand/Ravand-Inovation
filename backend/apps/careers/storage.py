@@ -14,7 +14,7 @@ class PrivateResumeStorage(Storage):
 
             self._storage = S3Boto3Storage(
                 bucket_name=settings.AWS_PRIVATE_RESUME_BUCKET_NAME,
-                location="resumes",
+                location="",
                 default_acl=None,
                 querystring_auth=True,
                 file_overwrite=False,
