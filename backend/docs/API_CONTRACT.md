@@ -8,12 +8,13 @@ The generated OpenAPI document is available at `/api/schema/`; Swagger UI is at 
 
 ## Authentication
 
-The backend uses username/password authentication. There is no OTP, SMS gateway, phone verification, or phone-based registration flow.
+The backend uses username/email/password authentication. There is no OTP, SMS gateway, or phone verification. Public registration creates a standard user account; email verification is not currently enabled.
 
 ### Session login
 
 | Method | Path | Purpose |
 |---|---|---|
+| POST | `/api/v1/auth/register/` | Public username/email/password registration; limited to 5 requests per hour per IP |
 | GET | `/api/v1/auth/csrf/` | Set CSRF cookie and return CSRF token |
 | POST | `/api/v1/auth/login/` | Username/password login; establishes a session and returns JWT tokens |
 | POST | `/api/v1/auth/logout/` | End the current session |
