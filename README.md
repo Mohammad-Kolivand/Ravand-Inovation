@@ -80,3 +80,28 @@ Set `NEXT_PUBLIC_API_URL` to the backend origin and `NEXT_PUBLIC_SITE_URL` to th
 ## Deployment
 
 Deployment is intentionally out of scope while implementation and review continue. The intended target is the project's own server. Before release, configure the production domain, TLS, SMTP, CORS/CSRF trusted origins, private media storage, backups, restore procedures, and the final privacy/data-retention policy on that server.
+
+
+## Account security and email verification
+
+- Public registration creates an ordinary account only. The account cannot sign in until its email address is verified.
+- Email verification, resend-verification, and password-reset endpoints are implemented under `/api/v1/auth/`.
+- In local development, the default console email backend prints verification messages in the Django server terminal. This is for development only; it does not deliver email to an inbox.
+- To deliver real email, configure these values in the backend `.env` file using credentials from your SMTP provider:
+
+```env
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=smtp.your-provider.example
+EMAIL_PORT=587
+EMAIL_HOST_USER=your-smtp-username
+EMAIL_HOST_PASSWORD=your-smtp-password
+EMAIL_USE_TLS=True
+DEFAULT_FROM_EMAIL=Ravand <noreply@your-domain.example>
+EMAIL_VERIFICATION_URL=https://your-domain.example/verify-email
+PASSWORD_RESET_URL=https://your-domain.example/reset-password
+```
+
+Keep SMTP credentials private and never commit the real `.env` file. For Gmail, use an app password where supported rather than an account sign-in password. For production, use a verified sender/domain and TLS.
+
+- Organization accounts require a first-login password change. The password policy is enforced by Django on the backend and displayed in the account form.
+- Workspaces are role-isolated: Director, Content Admin, HR Manager, and ordinary users are routed to their own workspace. No account-switching or impersonation feature is provided. Director-only management screens live under `/director/`.
