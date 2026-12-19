@@ -23,7 +23,6 @@ class ProfileSecurityTests(APITestCase):
             },
             format="json",
         )
-
         self.assertEqual(response.status_code, 200)
         self.user.refresh_from_db()
         self.assertFalse(self.user.is_staff)
@@ -63,14 +62,9 @@ class AdminUserManagementAPITests(APITestCase):
             },
             format="json",
         )
-
         self.assertEqual(response.status_code, 201)
         user = User.objects.get(username="content_editor")
-        self.assertTrue(
-            user.groups.filter(
-                name=get_role_group_name("Content Manager")
-            ).exists()
-        )
+        self.assertTrue(user.groups.filter(name=get_role_group_name("Content Manager")).exists())
         self.assertTrue(user.must_change_password)
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
@@ -86,12 +80,9 @@ class AdminUserManagementAPITests(APITestCase):
             {"roles": ["HR Manager"]},
             format="json",
         )
-
         self.assertEqual(response.status_code, 200)
         user.refresh_from_db()
-        self.assertTrue(
-            user.groups.filter(name=get_role_group_name("HR Manager")).exists()
-        )
+        self.assertTrue(user.groups.filter(name=get_role_group_name("HR Manager")).exists())
 
     def test_delete_deactivates_user_instead_of_removing_record(self):
         user = User.objects.create_user(
@@ -100,7 +91,6 @@ class AdminUserManagementAPITests(APITestCase):
             password="A-strong-user-password-2026",
         )
         response = self.client.delete(f"/api/v1/auth/users/{user.pk}/")
-
         self.assertEqual(response.status_code, 204)
         user.refresh_from_db()
         self.assertFalse(user.is_active)
@@ -113,7 +103,6 @@ class AdminUserManagementAPITests(APITestCase):
         )
         self.client.force_authenticate(regular)
         response = self.client.get("/api/v1/auth/users/")
-
         self.assertEqual(response.status_code, 403)
 
 
@@ -127,6 +116,7 @@ class PasswordSessionLoginTests(APITestCase):
             email="panel-admin@example.test",
             password="A-strong-admin-password-2026",
             is_staff=True,
+            email_verified=True,
         )
         csrf_response = self.client.get("/api/v1/auth/csrf/")
         self.assertEqual(csrf_response.status_code, 200)
@@ -162,7 +152,6 @@ class PasswordSessionLoginTests(APITestCase):
         )
         self.assertEqual(logout.status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
-
 
 
 class RemovedOTPAuthenticationTests(APITestCase):
@@ -204,6 +193,7 @@ class PasswordRegistrationTests(APITestCase):
         self.assertTrue(user.check_password("A-strong-new-password-2026!"))
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
+        self.assertFalse(user.email_verified)
 
     def test_registration_rejects_mismatched_passwords(self):
         response = self.client.post(
