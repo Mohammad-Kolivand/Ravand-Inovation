@@ -106,3 +106,16 @@ Blueprint فعلی از منابع paid استفاده می‌کند:
 - هشدارهای Sentry و لاگ‌های عملیاتی.
 
 این مخزن کد و پیکربندی را آماده می‌کند؛ ایجاد منابع واقعی، واردکردن کلیدهای محرمانه، اتصال دامنه، تأیید سیاست حریم خصوصی و اجرای آزمون restore باید در حساب زیرساخت مقصد انجام شود.
+
+
+## Email authentication and notifications
+
+Production must use a real SMTP provider. Configure EMAIL_HOST, EMAIL_PORT, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, EMAIL_USE_TLS and DEFAULT_FROM_EMAIL in the hosting environment. Also set EMAIL_VERIFICATION_URL and PASSWORD_RESET_URL to the frontend routes that process the uid/token query parameters. Never commit SMTP credentials.
+
+## Basic load smoke test
+
+Install k6 on a trusted test machine and run the public endpoint smoke test against a staging deployment:
+
+    BASE_URL=https://staging-api.example.com k6 run tests/load/public-api-smoke.js
+
+The script exercises only the public liveness and job-list endpoints with a small ramp-up. It is not a substitute for a production-capacity test. Increase virtual users only after checking the staging resource limits and monitoring database, CPU and memory.
