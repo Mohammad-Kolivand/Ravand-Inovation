@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.audit_logs.apps.AuditLogsConfig",
     "apps.tags.apps.TagsConfig",
     "apps.careers.apps.CareersConfig",
+    "apps.articles.apps.ArticlesConfig",
     "apps.contact.apps.ContactConfig",
 ]
 
