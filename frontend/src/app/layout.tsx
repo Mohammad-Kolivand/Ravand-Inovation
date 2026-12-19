@@ -19,6 +19,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <Link href="/jobs">فرصت‌های شغلی</Link>
               <Link href="/dashboard">پنل کارجو</Link>
               <Link href="/employer">پنل کارفرما</Link>
+              <Link href="/admin">مدیریت</Link>
             </nav>
             <div className="nav-actions">
               <Link className="button button-outline button-small" href="/login">ورود</Link>
