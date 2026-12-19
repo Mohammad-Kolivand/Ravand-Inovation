@@ -14,6 +14,7 @@ User = get_user_model()
 class EmailVerificationTests(APITestCase):
     def setUp(self):
         cache.clear()
+        mail.outbox.clear()
         self.user = User.objects.create_user(
             username="email_user",
             email="email-user@example.test",
