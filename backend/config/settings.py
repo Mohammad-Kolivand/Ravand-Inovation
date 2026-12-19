@@ -182,6 +182,7 @@ REST_FRAMEWORK = {
         "anon": "100/hour",
         "user": "1000/hour",
         "login": "5/minute",
+        "registration": "5/hour",
         "job_application": "3/day",
         "contact_submit": "5/hour",
     },
