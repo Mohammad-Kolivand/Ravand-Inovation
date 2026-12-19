@@ -1,3 +1,5 @@
+import os
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
@@ -30,8 +32,7 @@ class EmailVerificationMessageSerializer(serializers.Serializer):
 def send_verification_email(user):
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
-    base_url = getattr(
-        settings,
+    base_url = os.environ.get(
         "EMAIL_VERIFICATION_URL",
         "http://localhost:3000/verify-email",
     ).rstrip("/")
