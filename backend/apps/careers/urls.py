@@ -15,6 +15,7 @@ urlpatterns = [
     path("employer/jobs/<slug:slug>/", views.EmployerJobDetailView.as_view(), name="employer-job-detail"),
     path("employer/applications/", views.EmployerApplicationListView.as_view(), name="employer-applications"),
     path("employer/applications/<uuid:pk>/", views.EmployerApplicationDetailView.as_view(), name="employer-application-detail"),
+    path("employer/applications/<uuid:pk>/resume/", views.EmployerResumeDownloadView.as_view(), name="employer-resume-download"),
     path("admin/dashboard/", views.AdminDashboardView.as_view(), name="career-admin-dashboard"),
     path("admin/jobs/", views.AdminJobListCreateView.as_view(), name="career-admin-job-list"),
     path("admin/jobs/<slug:slug>/", views.AdminJobDetailView.as_view(), name="career-admin-job-detail"),
