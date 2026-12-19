@@ -85,7 +85,7 @@ class CareersAPITests(TestCase):
             },
             format="multipart",
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.status_code, 201, response.data)
         application = JobApplication.objects.get(applicant=self.applicant, job=self.job)
         self.assertEqual(application.scan_status, JobApplication.ScanStatus.PENDING)
         self.assertEqual(application.privacy_notice_version, "v1")
@@ -124,7 +124,7 @@ class CareersAPITests(TestCase):
         self.assertEqual(first.status_code, 201)
         second = self.client.post(
             f"/api/v1/careers/jobs/{self.job.slug}/apply/",
-            {"full_name": "Test Applicant", "resume": valid_pdf(), "privacy_consent": True, "privacy_notice_version": "v1"},
+            {"full_name": "Test Applicant", "phone_number": "+989121234567", "resume": valid_pdf(), "privacy_consent": True, "privacy_notice_version": "v1"},
             format="multipart",
         )
         self.assertEqual(second.status_code, 400)
