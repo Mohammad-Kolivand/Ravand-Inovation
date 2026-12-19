@@ -25,8 +25,8 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await api("/api/v1/auth/login/",{method:"POST",body:JSON.stringify({username,password})});
-      const user=await api<{roles:string[]}>("/api/v1/auth/profile/");
-      router.replace(getWorkspace(user.roles||[]));
+      const user=await api<{roles:string[];must_change_password?:boolean}>("/api/v1/auth/profile/");
+      router.replace(user.must_change_password?"/account/security?required=1":getWorkspace(user.roles||[]));
     } catch(err) {
       setError((err as Error).message);
     } finally {
