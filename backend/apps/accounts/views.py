@@ -31,7 +31,7 @@ User = get_user_model()
 
 
 class LoginView(APIView):
-    authentication_classes = [CSRFEnforcedSessionAuthentication]
+    authentication_classes = [CSRFProtectedSessionAuthentication]
     permission_classes = [permissions.AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "login"
