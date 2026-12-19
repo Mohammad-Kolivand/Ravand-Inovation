@@ -85,6 +85,19 @@ class AdminUserManagementAPITests(APITestCase):
         self.assertEqual(response.status_code, 400)
         self.assertFalse(User.objects.filter(username="multi_role_user").exists())
 
+    def test_director_account_cannot_be_updated_or_deactivated_from_user_manager(self):
+        update = self.client.patch(
+            f"/api/v1/auth/users/{self.admin.pk}/",
+            {"is_active": False, "roles": []},
+            format="json",
+        )
+        self.assertEqual(update.status_code, 404)
+        delete = self.client.delete(f"/api/v1/auth/users/{self.admin.pk}/")
+        self.assertEqual(delete.status_code, 404)
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+        self.assertTrue(self.admin.groups.filter(name=get_role_group_name("Director")).exists())
+
     def test_administrator_can_update_user_roles(self):
         user = User.objects.create_user(
             username="hr_editor",
