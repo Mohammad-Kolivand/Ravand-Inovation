@@ -251,7 +251,7 @@ class UserListView(generics.ListCreateAPIView):
         filters.OrderingFilter,
     ]
     filterset_fields = ["is_active"]
-    search_fields = ["username", "email", "phone_number", "first_name", "last_name"]
+    search_fields = ["username", "email", "first_name", "last_name"]
     ordering_fields = ["date_joined", "username", "last_login"]
     ordering = ["-date_joined"]
 
