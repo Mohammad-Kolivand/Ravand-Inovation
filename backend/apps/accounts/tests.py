@@ -185,3 +185,54 @@ class RemovedOTPAuthenticationTests(APITestCase):
             format="json",
         )
         self.assertEqual(response.status_code, 404)
+
+
+class PasswordRegistrationTests(APITestCase):
+    def test_user_can_register_with_username_email_and_password(self):
+        response = self.client.post(
+            "/api/v1/auth/register/",
+            {
+                "username": "new_applicant",
+                "email": "new-applicant@example.test",
+                "password": "A-strong-new-password-2026!",
+                "password_confirm": "A-strong-new-password-2026!",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        user = User.objects.get(username="new_applicant")
+        self.assertTrue(user.check_password("A-strong-new-password-2026!"))
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+
+    def test_registration_rejects_mismatched_passwords(self):
+        response = self.client.post(
+            "/api/v1/auth/register/",
+            {
+                "username": "new_applicant",
+                "email": "new-applicant@example.test",
+                "password": "A-strong-new-password-2026!",
+                "password_confirm": "A-different-password-2026!",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(User.objects.filter(username="new_applicant").exists())
+
+    def test_registration_rejects_duplicate_email_case_insensitively(self):
+        User.objects.create_user(
+            username="existing_user",
+            email="existing@example.test",
+            password="A-strong-existing-password-2026!",
+        )
+        response = self.client.post(
+            "/api/v1/auth/register/",
+            {
+                "username": "another_user",
+                "email": "EXISTING@example.test",
+                "password": "A-strong-new-password-2026!",
+                "password_confirm": "A-strong-new-password-2026!",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
