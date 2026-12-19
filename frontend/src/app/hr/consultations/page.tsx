@@ -1,0 +1,1 @@
+import ProtectedPanel from "@/components/ProtectedPanel";export default function HRConsultations(){return <ProtectedPanel allowed={["HR Manager"]} title="درخواست‌های مشاوره"><h1>درخواست‌های مشاوره</h1><p className="muted">درخواست‌های ثبت‌شده از هر شش حوزه فعالیت رواند در این بخش بررسی و پیگیری می‌شوند.</p><p>/api/v1/contact/hr/consultations/</p></ProtectedPanel>}
