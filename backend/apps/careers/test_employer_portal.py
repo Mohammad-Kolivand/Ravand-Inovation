@@ -114,6 +114,24 @@ class EmployerPortalTests(APITestCase):
         self.own_application.refresh_from_db()
         self.assertEqual(self.own_application.status, JobApplication.Status.REVIEWING)
 
+    def test_employer_can_download_clean_resume_for_own_job(self):
+        self.own_application.scan_status = JobApplication.ScanStatus.CLEAN
+        self.own_application.save(update_fields=["scan_status", "updated_at"])
+        response = self.client.get(
+            f"/api/v1/careers/employer/applications/{self.own_application.pk}/resume/"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertIn("private, no-store", response["Cache-Control"])
+
+    def test_employer_cannot_download_resume_for_another_employers_job(self):
+        self.other_application.scan_status = JobApplication.ScanStatus.CLEAN
+        self.other_application.save(update_fields=["scan_status", "updated_at"])
+        response = self.client.get(
+            f"/api/v1/careers/employer/applications/{self.other_application.pk}/resume/"
+        )
+        self.assertEqual(response.status_code, 404)
+
     def test_applicant_can_retrieve_own_application_detail(self):
         self.client.force_authenticate(self.applicant)
         response = self.client.get(
