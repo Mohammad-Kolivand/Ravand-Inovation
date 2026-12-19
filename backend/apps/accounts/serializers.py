@@ -127,7 +127,7 @@ class RegisterResponseSerializer(serializers.Serializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    username = serializers.CharField()
+    username = serializers.CharField(help_text="Username or email address.")
     password = serializers.CharField()
 
 
