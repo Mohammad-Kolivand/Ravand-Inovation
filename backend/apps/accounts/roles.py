@@ -31,6 +31,9 @@ ROLE_DEFINITIONS = {
     "HR Manager": [
         "careers",
     ],
+    "Employer": [
+        "careers",
+    ],
     "Support Manager": [
         "contact",
     ],
