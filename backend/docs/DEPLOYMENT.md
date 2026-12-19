@@ -1,87 +1,108 @@
-# راهنمای استقرار پروژه روند نوآوری
+# راهنمای استقرار بک‌اند Ravand
 
-این مخزن عمومی شامل بک‌اند Django در ریشه و فرانت‌اند Next.js در پوشه frontend/ است. این راهنما مراحل پایه را توضیح می‌دهد؛ استقرار واقعی نیازمند تنظیم زیرساخت و مقادیر محیطی در مقصد است.
+ساختار مخزن فعلی:
 
-## پیش‌نیازها
-- Git
-- Python و pip مطابق نیازمندی‌های بک‌اند
-- Node.js نسخه 20 یا بالاتر و npm
-- Docker و Docker Compose
-- دامنه و گواهی TLS معتبر برای محیط عمومی
+    Ravand-Inovation/
+    ├── backend/
+    └── frontend/   (فعلاً خالی)
 
-## دریافت پروژه
-```bash
-git clone https://github.com/Mohammad-Kolivand/ravand-innovation.git
-cd ravand-innovation
-```
+## اجرای محلی با Docker Compose
 
-## پیکربندی بک‌اند
-```bash
-cp .env.example .env
-```
-مقادیر امن و واقعی را تنظیم کنید: DJANGO_SECRET_KEY، DJANGO_DEBUG=False، DJANGO_ALLOWED_HOSTS، اطلاعات PostgreSQL، CORS_ALLOWED_ORIGINS و CSRF_TRUSTED_ORIGINS. فایل .env نباید commit شود.
+از پوشه backend اجرا کنید:
 
-مقادیر NGINX_HOST و NGINX_PORT به‌ترتیب آدرس bind و پورت ورودی Nginx را مشخص می‌کنند. مقدار پیش‌فرض فقط روی localhost و پورت 8080 گوش می‌دهد.
+    cp .env.example .env
 
-## اجرای بک‌اند و Nginx
-```bash
-docker compose up --build -d
-docker compose ps
-docker compose logs -f api nginx
-docker compose exec api python manage.py createsuperuser
-```
-در اجرای محلی، ورودی Nginx در http://127.0.0.1:8080 و health check در http://127.0.0.1:8080/health/ در دسترس است. API مستقیم نیز برای عیب‌یابی محلی روی http://127.0.0.1:8000 در دسترس می‌ماند. Nginx فایل‌های static و media عمومی را از volumeهای مشترک می‌خواند؛ پوشه private_media رزومه‌ها به Nginx mount نشده است.
+در فایل .env مقدار POSTGRES_PASSWORD را با یک رمز محلی قوی جایگزین کنید. سپس:
 
-برای worker:
-```bash
-docker compose --profile workers up -d celery-worker
-```
-Swagger در /api/docs/ و OpenAPI در /api/schema/ از طریق ورودی Nginx در دسترس هستند.
+    docker compose up --build -d
+    docker compose ps
+    docker compose logs -f api nginx db clamav
+    docker compose exec api python manage.py createsuperuser
 
-## پنل مدیریت
+- Nginx: http://127.0.0.1:8080
+- API مستقیم برای عیب‌یابی محلی: http://127.0.0.1:8000
+- Readiness و اتصال دیتابیس: /health/
+- Liveness: /health/live/
+- Swagger: /api/docs/
+- OpenAPI: /api/schema/
 
-پنل اختصاصی از مسیر `/admin` در فرانت‌اند در دسترس است. ورود با نام کاربری و رمز عبور، نشست امن و CSRF انجام می‌شود. حساب‌های دارای رمز اولیه باید پیش از استفاده از پنل آن را تغییر دهند. نقش‌های Administrator، Product Manager، Content Manager، HR Manager، Support Manager و SEO Manager منوها و دسترسی‌های متفاوت دارند. مسیر پیش‌فرض Django Admin در بک‌اند عمداً منتشر نشده است.
+برای اجرای worker محلی، فقط در صورت نیاز به taskهای پس‌زمینه:
 
-## اجرای فرانت‌اند
-```bash
-cd frontend
-cp .env.example .env.local
-```
-برای اجرای محلی، BACKEND_API_BASE_URL را روی آدرس API بک‌اند تنظیم کنید. در Production نیز همین متغیر باید در تنظیمات Vercel روی نشانی API Render قرار گیرد؛ مرورگر از مسیر هم‌مبدأ /api/backend عبور می‌کند تا کوکی نشست و CSRF به‌درستی منتقل شوند. سپس:
-```bash
-npm ci
-npm run typecheck
-npm run lint
-npm run build
-npm run start
-```
-Next.js را پشت reverse proxy با HTTPS یا روی پلتفرم میزبانی سازگار اجرا کنید.
+    docker compose --profile workers up -d celery-worker
 
-## دامنه و شبکه
-- دامنه سایت و API را به سرویس‌های مربوط متصل و TLS را فعال کنید.
-- برای محیط عمومی، Nginx را پشت reverse proxy دارای TLS قرار دهید و NGINX_HOST/NGINX_PORT را متناسب با شبکه مقصد تنظیم کنید؛ از انتشار مستقیم HTTP عمومی بدون TLS خودداری کنید.
-- origin دقیق فرانت‌اند را در CORS_ALLOWED_ORIGINS و CSRF_TRUSTED_ORIGINS ثبت کنید.
-- پورت دیتابیس، Redis و ClamAV را در اینترنت عمومی منتشر نکنید.
-- برای رزومه‌ها از فضای ذخیره‌سازی خصوصی و دسترسی کنترل‌شده استفاده کنید.
-- بارگذاری رسانه در Render تا زمان اتصال فضای ذخیره‌سازی پایدار غیرفعال است؛ متغیر MEDIA_UPLOADS_ENABLED را فقط پس از پیکربندی storage پایدار فعال کنید.
+## تنظیم فضای ذخیره‌سازی Production
 
-## پیش از انتشار عمومی
-- سرویس پیامکی واقعی انتخاب و تنظیم شود؛ تا آن زمان OTP عمداً غیرفعال است و درخواست آن HTTP 503 می‌دهد.
-- سرویس ClamAV و فضای ذخیره‌سازی پایدار/خصوصی برای رزومه‌ها باید پیش از فعال‌سازی ارسال رزومه در Production provision شوند. پیکربندی Free فعلی دیسک پایدار ندارد؛ آپلود رزومه در صورت در دسترس نبودن اسکنر باید fail-closed بماند.
-- متن اطلاعیه حریم خصوصی فرم تماس و استخدام و مدت نگهداری داده‌ها توسط شرکت تأیید شود.
-- PostgreSQL، Redis، ClamAV، ذخیره‌سازی فایل و backup/restore در محیط مقصد آزمایش شوند.
-- تنظیمات امنیتی، مجوزها، دامنه‌ها و گواهی TLS بازبینی شوند.
-- تست امنیت مستقل و تست پذیرش کسب‌وکار انجام شود.
+در Production از دیسک موقت کانتینر برای فایل‌های کاربر استفاده نکنید. بک‌اند از دو bucket مجزا در فضای S3-compatible پشتیبانی می‌کند:
 
-## نگهداری
-```bash
-docker compose logs -f api
-docker compose logs -f nginx
-docker compose logs -f db
-docker compose logs -f clamav
-docker compose down
-```
-از docker compose down -v در محیط دارای داده واقعی استفاده نکنید؛ volumeها را نیز حذف می‌کند.
+1. Media bucket برای فایل‌های کتابخانه رسانه.
+2. Private resume bucket برای رزومه‌ها؛ باید private باشد و دسترسی مستقیم عمومی نداشته باشد.
 
-## وضعیت استقرار
-این مخزن کد و تنظیمات پایه را ارائه می‌کند؛ ایجاد زیرساخت واقعی، اتصال دامنه، TLS، تنظیم پیامک، تأیید متن حقوقی و تست امنیتی باید در محیط مقصد انجام شود. موفقیت CI یا build به‌تنهایی به معنی استقرار عملیاتی یا تأیید امنیت نهایی نیست.
+متغیرهای لازم:
+
+- USE_S3_STORAGE=True
+- AWS_ACCESS_KEY_ID
+- AWS_SECRET_ACCESS_KEY
+- AWS_STORAGE_BUCKET_NAME
+- AWS_PRIVATE_RESUME_BUCKET_NAME
+- AWS_S3_REGION_NAME
+- AWS_S3_ENDPOINT_URL فقط برای ارائه‌دهنده‌هایی که endpoint اختصاصی دارند.
+
+برای هر دو bucket رمزنگاری در حالت سکون و versioning را فعال کنید. دسترسی عمومی به bucket رزومه‌ها ممنوع است. فایل‌های رزومه فقط از endpoint مجاز دانلود و پس از اسکن موفق ClamAV ارائه می‌شوند. URL عمومی برای رزومه تولید نمی‌شود.
+
+MEDIA_UPLOADS_ENABLED در Production فقط زمانی فعال باشد که bucketها و دسترسی‌های ذخیره‌سازی واقعاً آزمایش شده باشند. تنظیمات نمونه در .env.example قرار دارد.
+
+## ClamAV
+
+رزومه‌های استخدام قبل از دانلود باید اسکن شوند. اگر ClamAV در دسترس نباشد، درخواست آپلود fail-closed می‌شود و فایل پذیرفته نخواهد شد.
+
+Docker Compose سرویس ClamAV را به‌صورت محلی اجرا می‌کند. Blueprint مربوط به Render نیز یک private service جداگانه برای ClamAV تعریف می‌کند.
+
+## استقرار Render
+
+فایل Blueprint در backend/render.yaml است. هنگام اتصال مخزن در Render، مسیر Blueprint را روی همین فایل تنظیم کنید. سرویس وب باید rootDir برابر backend داشته باشد.
+
+Blueprint فعلی از منابع paid استفاده می‌کند:
+- Web service: 0.5c-512mb
+- PostgreSQL: 0.1c-256mb
+- ClamAV private service: 1c-2g به‌همراه دیسک داده امضاها
+- Key Value فعلاً برای cache/queue تعریف شده است.
+
+قبل از Sync کردن Blueprint هزینه و منابع را در داشبورد Render بررسی کنید. این تغییرات در فایل YAML به‌تنهایی هیچ منبعی را ایجاد یا Deploy نمی‌کنند.
+
+برای سرویس موجود، متغیرهای دارای sync: false را باید دستی در Environment سرویس تنظیم کنید؛ Render هنگام Sync یک Blueprint موجود الزاماً برای این مقادیر دوباره prompt نشان نمی‌دهد. مقادیر S3 باید قبل از Deploy نسخه‌ای که USE_S3_STORAGE=True دارد ثبت شوند.
+
+## دیتابیس و پشتیبان‌گیری
+
+- از Render Postgres با پلن paid یا دیتابیس مدیریت‌شده معادل استفاده کنید.
+- PITR/backup دیتابیس را در داشبورد بررسی و فعال نگه دارید.
+- bucketهای رسانه و رزومه باید versioning و سیاست نگهداری مشخص داشته باشند.
+- حداقل یک بار بازیابی آزمایشی دیتابیس و فایل‌ها انجام دهید؛ وجود backup بدون آزمون restore کافی نیست.
+- کلیدهای S3، رمز دیتابیس، DJANGO_SECRET_KEY و DSN مانیتورینگ را در Git commit نکنید.
+
+## مانیتورینگ و لاگ
+
+- لاگ‌ها به stdout/stderr فرستاده می‌شوند تا در لاگ‌های پلتفرم میزبانی قابل مشاهده باشند.
+- Render برای CPU، حافظه، درخواست‌ها و دیتابیس نمودارهای Metrics دارد.
+- برای گزارش خطاهای برنامه، SENTRY_DSN را تنظیم کنید. اگر DSN خالی باشد، Sentry غیرفعال می‌ماند.
+- مسیر /health/ اتصال دیتابیس را بررسی می‌کند و برای health check سرویس مناسب است.
+- هشدارهای مصرف دیسک/فضای bucket، خطاهای 5xx، شکست health check و خطاهای دیتابیس را در داشبورد میزبان تنظیم کنید.
+
+## بررسی پیش از انتشار
+
+    python manage.py check
+    python manage.py check --deploy
+    python manage.py makemigrations --check --dry-run
+    python manage.py test
+    python manage.py spectacular --file /tmp/openapi.yaml --validate --fail-on-warn
+
+همچنین باید موارد زیر در محیط واقعی آزمایش شوند:
+
+- ورود، خروج، CSRF و نقش‌های دسترسی.
+- آپلود و دانلود رزومه فقط پس از اسکن موفق.
+- رد فایل در زمان قطعی ClamAV.
+- ذخیره فایل پس از Deploy مجدد.
+- بازیابی backup دیتابیس و فایل‌ها.
+- HTTPS، CORS، CSRF origins و دامنه‌های واقعی.
+- هشدارهای Sentry و لاگ‌های عملیاتی.
+
+این مخزن کد و پیکربندی را آماده می‌کند؛ ایجاد منابع واقعی، واردکردن کلیدهای محرمانه، اتصال دامنه، تأیید سیاست حریم خصوصی و اجرای آزمون restore باید در حساب زیرساخت مقصد انجام شود.
