@@ -135,3 +135,15 @@ Validation and permission errors are wrapped in the common error envelope with `
 - Run an independent security review before public launch.
 
 This contract describes the endpoints currently implemented in the Django backend. The Next.js frontend is maintained in the frontend/ directory of this same repository; see FRONTEND_GUIDE.md for its setup and integration notes.
+
+
+## Email authentication
+
+- `POST /api/v1/auth/register/`: create an account using username, email, password and password_confirm. The account must verify its email before login.
+- `POST /api/v1/auth/email/verify/`: accepts `uid` and `token` from the email link.
+- `POST /api/v1/auth/email/resend-verification/`: accepts an email address and returns a generic response.
+- `POST /api/v1/auth/password/reset/`: accepts an email address and sends reset instructions when an eligible account exists.
+- `POST /api/v1/auth/password/reset/confirm/`: accepts `uid`, `token` and `new_password`.
+- `POST /api/v1/auth/login/`: unverified email addresses are rejected.
+
+The frontend must configure `EMAIL_VERIFICATION_URL` and `PASSWORD_RESET_URL` to its actual verification and password-reset pages. Those pages should read the query parameters and POST them to the corresponding API endpoints.
