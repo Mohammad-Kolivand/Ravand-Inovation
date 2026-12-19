@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
+from django.core.cache import cache
 
 User = get_user_model()
 
@@ -177,6 +178,9 @@ class RemovedOTPAuthenticationTests(APITestCase):
 
 
 class PasswordRegistrationTests(APITestCase):
+    def setUp(self):
+        cache.clear()
+
     def test_user_can_register_with_username_email_and_password(self):
         response = self.client.post(
             "/api/v1/auth/register/",
