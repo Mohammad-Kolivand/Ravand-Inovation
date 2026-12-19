@@ -320,7 +320,7 @@ class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
     def get_object(self):
         from django.http import Http404
         user = super().get_object()
-        if user.is_superuser or user.groups.filter(name="Ravand | Director").exists():
+        if user.is_superuser:
             raise Http404
         return user
 
