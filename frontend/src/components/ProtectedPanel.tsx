@@ -4,7 +4,7 @@ import {ReactNode,useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import {api} from "@/lib/api";
 
-type User={username:string;email:string;roles:string[];first_name?:string};
+type User={username:string;email:string;roles:string[];first_name?:string;must_change_password?:boolean};
 
 const API=(process.env.NEXT_PUBLIC_API_URL||"http://localhost:8000").replace(/\/$/,"");
 
@@ -15,7 +15,7 @@ function getWorkspace(roles:string[]) {
   return "/dashboard";
 }
 
-export default function ProtectedPanel({allowed,title,children,allowAny=false}:{allowed:string[];title:string;children:ReactNode;allowAny?:boolean}) {
+export default function ProtectedPanel({allowed,title,children,allowAny=false,allowAll=false,allowPasswordChange=false}:{allowed:string[];title:string;children:ReactNode;allowAny?:boolean;allowAll?:boolean;allowPasswordChange?:boolean}) {
   const router=useRouter();
   const [user,setUser]=useState<User|null>(null);
   const [loading,setLoading]=useState(true);
@@ -29,7 +29,11 @@ export default function ProtectedPanel({allowed,title,children,allowAny=false}:{
       })
       .then(data=>{
         const roles:string[]=Array.isArray(data.roles)?data.roles:[];
-        const isAllowed=allowAny ? roles.length===0 : allowed.some(role=>roles.includes(role));
+        if(data.must_change_password&&!allowPasswordChange) {
+          if(active) router.replace("/account/security?required=1");
+          return;
+        }
+        const isAllowed=allowAll || (allowAny ? roles.length===0 : allowed.some(role=>roles.includes(role)));
         if(!isAllowed) {
           if(active) router.replace(data.roles?.length ? getWorkspace(roles) : "/login");
           return;
@@ -43,7 +47,7 @@ export default function ProtectedPanel({allowed,title,children,allowAny=false}:{
         if(active) setLoading(false);
       });
     return ()=>{active=false;};
-  },[allowed.join("|"),allowAny,router]);
+  },[allowed.join("|"),allowAny,allowAll,allowPasswordChange,router]);
 
   async function signOut(){
     try { await api("/api/v1/auth/logout/",{method:"POST"}); }
