@@ -184,6 +184,8 @@ class UserRolesField(serializers.Field):
         roles = list(dict.fromkeys(data))
         if len(roles) > 1:
             raise serializers.ValidationError("A staff account can have only one role.")
+        if "Director" in roles:
+            raise serializers.ValidationError("Director access is reserved for the provisioned primary administrator.")
         return roles
 
 
