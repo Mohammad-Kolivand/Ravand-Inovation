@@ -86,6 +86,11 @@ class UpdateProfileSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('Username already exists.')
         return value
 
+    def validate_roles(self, value):
+        if self.instance and self.instance.is_superuser and value != ["Director"]:
+            raise serializers.ValidationError("The primary superuser must retain Director access.")
+        return value
+
     def validate_email(self, value):
         if User.objects.filter(email=value).exclude(pk=self.instance.pk).exists():
             raise serializers.ValidationError('Email already exists.')
