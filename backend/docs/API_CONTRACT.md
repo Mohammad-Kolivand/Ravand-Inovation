@@ -16,7 +16,7 @@ The backend uses username/email/password authentication. There is no OTP, SMS ga
 |---|---|---|
 | POST | `/api/v1/auth/register/` | Public username/email/password registration; limited to 5 requests per hour per IP |
 | GET | `/api/v1/auth/csrf/` | Set CSRF cookie and return CSRF token |
-| POST | `/api/v1/auth/login/` | Username/password login; establishes a session and returns JWT tokens |
+| POST | `/api/v1/auth/login/` | Username or email + password login; establishes a session and returns JWT tokens |
 | POST | `/api/v1/auth/logout/` | End the current browser session and rotate CSRF token |
 | POST | `/api/v1/auth/token/logout/` | Blacklist a refresh token (JWT flow) |
 | POST | `/api/v1/auth/token/refresh/` | Rotate refresh token and receive a new access token |
