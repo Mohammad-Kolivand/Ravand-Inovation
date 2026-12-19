@@ -1,52 +1,49 @@
 # روند | Ravand Innovation
 
-مخزن یکپارچه وب‌سایت شرکتی روند نوآوری؛ شامل بک‌اند Django REST Framework در ریشه و فرانت‌اند Next.js در پوشه frontend/.
+مخزن یکپارچه پروژه روند نوآوری با دو مسیر مستقل:
 
-## بخش‌های پروژه
-| مسیر | مسئولیت |
-|---|---|
-| apps/ | اپلیکیشن‌های دامنه بک‌اند Django |
-| config/ | تنظیمات و URLهای Django |
-| docker/ | پیکربندی سرویس‌های زیرساختی |
-| frontend/ | وب‌سایت فارسی Next.js و TypeScript |
-| docs/API_CONTRACT.md | قرارداد API برای فرانت‌اند |
-| docs/FRONTEND_GUIDE.md | راهنمای توسعه فرانت‌اند |
-| docs/DEPLOYMENT.md | راهنمای استقرار و راه‌اندازی |
+- backend/: بک‌اند Django REST Framework
+- frontend/: فعلاً خالی؛ فرانت‌اند بعداً از صفر ساخته می‌شود.
 
-## فناوری‌ها
-**Backend:** Python، Django 5.2، Django REST Framework، PostgreSQL، Redis، Celery، JWT/session authentication، OpenAPI و Docker Compose.
+## فناوری‌های بک‌اند
 
-**Frontend:** Next.js 15، React 19، TypeScript strict، CSS اختصاصی، Vazirmatn و lucide-react.
+Python، Django 5.2، Django REST Framework، PostgreSQL، Redis، Celery، JWT و Session Authentication، OpenAPI، Docker Compose و S3-compatible object storage.
 
-## اجرای بک‌اند
-```bash
-cp .env.example .env
-# مقادیر محرمانه و اتصال پایگاه داده را در .env تنظیم کنید
-docker compose up --build -d
-docker compose exec api python manage.py createsuperuser
-```
+## اجرای محلی
 
-## اجرای فرانت‌اند
-```bash
-cd frontend
-cp .env.example .env.local
-npm install
-npm run dev
-```
-سایت توسعه در http://localhost:3000 در دسترس است. آدرس API را در .env.local تنظیم کنید.
+از پوشه backend اجرا کنید:
+
+    cp .env.example .env
+    docker compose up --build -d
+    docker compose ps
+    docker compose exec api python manage.py createsuperuser
+
+API در http://127.0.0.1:8000، سلامت سرویس در /health/، مستندات Swagger در /api/docs/ و OpenAPI در /api/schema/ در دسترس است.
+
+## تست و اعتبارسنجی
+
+    python manage.py check
+    python manage.py makemigrations --check --dry-run
+    python manage.py test
+    python manage.py spectacular --file /tmp/openapi.yaml --validate --fail-on-warn
+
+## احراز هویت
+
+ورود فقط با نام کاربری و رمز عبور انجام می‌شود. هیچ OTP، درگاه پیامکی یا تأیید تلفن در پروژه وجود ندارد. حساب‌های مدیریتی از طریق دستور seed_admin یا پنل مدیریت کاربران ساخته می‌شوند.
+
+## فایل‌ها و امنیت
+
+- رزومه‌ها در فضای ذخیره‌سازی خصوصی جداگانه نگهداری می‌شوند و URL عمومی ندارند.
+- در Production، دو bucket مستقل S3-compatible برای رسانه و رزومه لازم است.
+- رزومه‌ها قبل از قابل دانلود شدن باید از ClamAV عبور کنند.
+- تنظیمات Production، دامنه‌ها و کلیدها نباید در Git ذخیره شوند.
 
 ## مستندات
-- [قرارداد API](docs/API_CONTRACT.md)
-- [راهنمای فرانت‌اند](docs/FRONTEND_GUIDE.md)
-- [راهنمای استقرار](docs/DEPLOYMENT.md)
-- Swagger: /api/docs/
-- OpenAPI schema: /api/schema/
 
-## نکات پیش از انتشار
-- احراز هویت با نام کاربری و رمز عبور انجام می‌شود؛ هیچ سرویس پیامکی یا ورود یک‌بارمصرفی در پروژه وجود ندارد.
-- متن اطلاعیه حریم خصوصی و سیاست نگهداری داده‌های تماس و استخدام باید توسط شرکت تأیید شود.
-- فرانت‌اند فعلی نقطه شروع طراحی و پیاده‌سازی رابط عمومی است؛ اتصال همه صفحات و فرم‌ها به API و تکمیل پنل مدیریتی در مراحل بعد انجام می‌شود.
-- استقرار عملیاتی، دامنه، HTTPS، فضای ذخیره‌سازی خصوصی، پایش و تست امنیتی باید در محیط مقصد انجام شوند.
+- docs/API_CONTRACT.md: قرارداد API
+- docs/DEPLOYMENT.md: راهنمای استقرار
+- docs/FRONTEND_GUIDE.md: وضعیت فرانت‌اند
 
-## طراحی رابط
-زبان رابط فارسی و جهت آن RTL است. رنگ‌های اصلی: #15173D، #270082، #7A0BC0 و #FA58B6. ساختار کد و شیوه توسعه در docs/FRONTEND_GUIDE.md توضیح داده شده است.
+## نکات انتشار
+
+استقرار واقعی نیازمند ساخت منابع زیرساختی، تنظیم متغیرهای محرمانه، bucketها، سرویس ClamAV، دامنه و Sentry است. اجرای CI یا ساخت موفق تصویر Docker به‌تنهایی اثبات‌کننده آماده‌بودن محیط Production نیست.
