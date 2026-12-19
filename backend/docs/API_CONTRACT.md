@@ -8,45 +8,34 @@ The generated OpenAPI document is available at `/api/schema/`; Swagger UI is at 
 
 ## Authentication
 
-### Current authentication modes
+The backend uses username/email/password authentication. There is no OTP, SMS gateway, or account phone verification. Public registration creates an unverified account; the user must verify the email address before login.
 
-- The OTP flow currently uses Django session cookies plus CSRF protection.
-- The legacy administrator login uses JWT access/refresh tokens.
-- Do not store access tokens in browser local storage. Prefer a Next.js server-side/BFF boundary for privileged operations, or use the session cookie flow with secure cookie settings.
-- OTP cannot complete until Ravand chooses and configures a real SMS provider. An empty `OTP_SMS_PROVIDER` is intentional; OTP request returns HTTP 503 and no verification challenge is retained.
-
-### Session / OTP endpoints
+### Session login
 
 | Method | Path | Purpose |
 |---|---|---|
+| POST | `/api/v1/auth/register/` | Public username/email/password registration; limited to 5 requests per hour per IP |
 | GET | `/api/v1/auth/csrf/` | Set CSRF cookie and return CSRF token |
-| POST | `/api/v1/auth/otp/request/` | Request login, registration, or phone-verification code |
-| POST | `/api/v1/auth/otp/verify/` | Verify code and establish session |
-| POST | `/api/v1/auth/logout/` | End current session |
-
-For browser requests using session authentication:
-1. Request the CSRF endpoint first.
-2. Keep cookies between requests.
-3. Send `credentials: "include"` from the browser.
-4. Send the returned token in `X-CSRFToken` for unsafe requests.
-5. On production, serve the frontend and API over HTTPS and configure exact CORS/CSRF origins.
-
-### Administrator JWT endpoints
-
-| Method | Path | Purpose |
-|---|---|---|
-| POST | `/api/v1/auth/login/` | Username/password login |
+| POST | `/api/v1/auth/login/` | Username or email + password login; establishes a session and returns JWT tokens |
+| POST | `/api/v1/auth/logout/` | End the current browser session and rotate CSRF token |
+| POST | `/api/v1/auth/token/logout/` | Blacklist a refresh token (JWT flow) |
 | POST | `/api/v1/auth/token/refresh/` | Rotate refresh token and receive a new access token |
 | POST | `/api/v1/auth/token/verify/` | Validate token |
-| POST | `/api/v1/auth/token/logout/` | Blacklist refresh token |
 | GET/PATCH | `/api/v1/auth/profile/` | Read/update current profile |
 | POST | `/api/v1/auth/change-password/` | Change current password |
 | GET/POST | `/api/v1/auth/users/` | List users / create user with roles (Administrator) |
 | GET/PATCH/PUT/DELETE | `/api/v1/auth/users/{uuid}/` | Read/update/deactivate a user (Administrator) |
 
-User management returns assigned Ravand roles. User deletion is implemented as account deactivation so related application/audit records remain intact. Role assignment never grants Django staff or superuser flags.
+For browser requests using session authentication:
+1. Request `GET /api/v1/auth/csrf/` first.
+2. Keep the session and CSRF cookies between requests.
+3. Send `credentials: "include"` from the browser.
+4. Send the returned token in `X-CSRFToken` for unsafe requests, including login and logout.
+5. In local development, use the configured local HTTP origins. On the final server, use HTTPS and exact CORS/CSRF origins.
 
-For JWT requests use `Authorization: Bearer <access-token>`.
+For JWT requests use `Authorization: Bearer <access-token>`. Do not store access tokens in browser local storage; prefer a Next.js server-side/BFF boundary for privileged operations.
+
+User management returns assigned Ravand roles. User deletion is implemented as account deactivation so related application/audit records remain intact. Role assignment never grants Django staff or superuser flags.
 
 ## Administrator dashboard
 
@@ -90,7 +79,7 @@ The public request is JSON and accepts `name`, `email`, optional `phone_number`,
 | GET | `/api/v1/careers/privacy-notice-version/` | Public |
 | GET | `/api/v1/careers/jobs/` | Public |
 | GET | `/api/v1/careers/jobs/{slug}/` | Public |
-| POST | `/api/v1/careers/jobs/{slug}/apply/` | Authenticated account with verified phone |
+| POST | `/api/v1/careers/jobs/{slug}/apply/` | Authenticated account |
 | GET | `/api/v1/careers/my-applications/` | Applicant's own records |
 | GET | `/api/v1/careers/admin/dashboard/` | HR Manager / Administrator |
 | GET/POST | `/api/v1/careers/admin/jobs/` | HR Manager / Administrator |
@@ -99,7 +88,7 @@ The public request is JSON and accepts `name`, `email`, optional `phone_number`,
 | GET/PATCH | `/api/v1/careers/admin/applications/{uuid}/` | HR Manager / Administrator |
 | GET | `/api/v1/careers/admin/applications/{uuid}/resume/` | HR Manager / Administrator, after clean scan |
 
-Applications use `multipart/form-data`: `full_name`, optional `email`, optional `cover_letter`, PDF `resume`, `privacy_consent=true`, and the current `privacy_notice_version`. Maximum resume size is 5 MB. Resume downloads are private and require a successful malware scan.
+Applications use `multipart/form-data`: `full_name`, `phone_number`, optional `email`, optional `cover_letter`, PDF `resume`, `privacy_consent=true`, and the current `privacy_notice_version`. Maximum resume size is 5 MB. Resume downloads are private and require a successful malware scan.
 
 ## Content management endpoints
 
@@ -137,13 +126,40 @@ Paginated responses use:
 
 Validation and permission errors are wrapped in the common error envelope with `success: false`, `message`, and `errors`. Some legacy non-paginated success endpoints still return their serializer data directly; follow each OpenAPI response schema rather than assuming every success response has the same envelope.
 
-## Production integration checklist
+## Final-server integration checklist
 
-- Set exact `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` for the deployed Next.js origin.
+- Set exact `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` for the Next.js origin.
 - Set `DJANGO_DEBUG=False`, a unique secret key, secure database credentials, allowed hosts, and HTTPS.
-- Configure a real SMS provider before enabling OTP-based login/registration or verified-phone workflows.
 - Approve and publish the actual privacy notice text and retention policy for contact messages and job applications.
-- Validate PostgreSQL, Redis, ClamAV, object storage (if used), backup/restore, and deployment health checks in the target environment.
+- Validate PostgreSQL, Redis, ClamAV, object storage (if used), backup/restore, and health checks on the project's own server.
 - Run an independent security review before public launch.
 
 This contract describes the endpoints currently implemented in the Django backend. The Next.js frontend is maintained in the frontend/ directory of this same repository; see FRONTEND_GUIDE.md for its setup and integration notes.
+
+
+## Email authentication
+
+- `POST /api/v1/auth/register/`: create an account using username, email, password and password_confirm. The account must verify its email before login.
+- `POST /api/v1/auth/email/verify/`: accepts `uid` and `token` from the email link.
+- `POST /api/v1/auth/email/resend-verification/`: accepts an email address and returns a generic response.
+- `POST /api/v1/auth/password/reset/`: accepts an email address and sends reset instructions when an eligible account exists.
+- `POST /api/v1/auth/password/reset/confirm/`: accepts `uid`, `token` and `new_password`.
+- `POST /api/v1/auth/login/`: unverified email addresses are rejected.
+
+The backend must configure `EMAIL_VERIFICATION_URL` and `PASSWORD_RESET_URL` to the frontend's verification and password-reset pages. Those pages read the query parameters and POST them to the corresponding API endpoints. During local development, the console email backend prints the generated links to the API logs.
+
+
+## Employer and HR additions
+
+- `GET /api/v1/careers/employer/applications/{id}/resume/`: downloads a resume only when its malware scan is clean and the application belongs to the employer's own job. The response is private and non-cacheable.
+- `GET /api/v1/careers/admin/applications/export/`: HR/Admin-only CSV export. Optional filters: `status` and `job`.
+- `PATCH /api/v1/careers/employer/applications/{id}/` and `PATCH /api/v1/careers/admin/applications/{id}/`: accept permitted status transitions and an internal note. A status change triggers an email notification to the applicant contact address.
+- `PATCH /api/v1/careers/employer/jobs/{slug}/`: update an employer-owned job posting. `DELETE` archives the posting rather than deleting it.
+- `GET /api/v1/careers/employer/dashboard/`: counts only jobs and applications owned by the authenticated employer.
+
+## User administration
+
+- `GET /api/v1/auth/users/`: Administrator-only paginated user list.
+- `POST /api/v1/auth/users/`: create a user, assign roles, require a password change and send an email verification link.
+- `PATCH /api/v1/auth/users/{id}/`: update user details, role assignment or active status. Changing an email address resets its verification state and sends a new verification email.
+- `DELETE /api/v1/auth/users/{id}/`: deactivate the user; it does not physically delete the account.

@@ -1,0 +1,80 @@
+name: Backend CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - "backend/**"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+
+jobs:
+  django:
+    name: Django / Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ravand_test
+          POSTGRES_USER: ravand
+          POSTGRES_PASSWORD: ci-postgres-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ravand -d ravand_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DJANGO_SECRET_KEY: ci-only-secret-key-not-used-in-production
+      DJANGO_DEBUG: "True"
+      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,testserver"
+      DB_ENGINE: postgresql
+      POSTGRES_DB: ravand_test
+      POSTGRES_USER: ravand
+      POSTGRES_PASSWORD: ci-postgres-password
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      RESUME_VIRUS_SCAN_ENABLED: "False"
+      MEDIA_UPLOADS_ENABLED: "False"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Validate local Docker Compose config
+        run: cp .env.example .env && docker compose config --quiet
+      - name: Build backend Docker image
+        if: matrix.python-version == '3.13'
+        run: docker build --tag ravand-api:ci .
+      - name: Check writable storage directories
+        if: matrix.python-version == '3.13'
+        run: docker run --rm --entrypoint sh ravand-api:ci -c 'touch /app/media/.write-test /app/staticfiles/.write-test /app/private_media/.write-test'
+      - name: Django system checks
+        run: python manage.py check
+      - name: Production security checks
+        run: DJANGO_DEBUG=False SECURE_SSL_REDIRECT=True MEDIA_UPLOADS_ENABLED=True RESUME_VIRUS_SCAN_ENABLED=True USE_S3_STORAGE=False python manage.py check --deploy
+      - name: Migration consistency
+        run: python manage.py makemigrations --check --dry-run
+      - name: Test suite
+        run: python manage.py test
+      - name: Generate and validate OpenAPI schema
+        run: python manage.py spectacular --file /tmp/openapi.yaml --validate --fail-on-warn
+
+# Authentication throttle caches are cleared between tests to avoid false 429 failures.
+# Employer ownership boundaries and private CSV exports are covered by dedicated tests.
+# Email authentication, employer portal and CSV export are covered by the backend test suite.

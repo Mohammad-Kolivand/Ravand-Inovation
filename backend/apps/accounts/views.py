@@ -14,12 +14,15 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from apps.audit_logs.services import AuditLogService
 from apps.core.permissions import HasRavandRole
 
-from .authentication import CSRFEnforcedSessionAuthentication, get_tokens_for_user
+from .authentication import CSRFProtectedSessionAuthentication, get_tokens_for_user
+from .email_verification import send_verification_email
 from .serializers import (
     APIMessageResponseSerializer,
     ChangePasswordSerializer,
     LoginResponseSerializer,
     LoginSerializer,
+    RegisterSerializer,
+    RegisterResponseSerializer,
     LogoutRequestSerializer,
     UpdateProfileSerializer,
     AdminUserCreateSerializer,
@@ -30,8 +33,45 @@ from .serializers import (
 User = get_user_model()
 
 
+class RegisterView(APIView):
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "registration"
+    serializer_class = RegisterSerializer
+
+    @extend_schema(
+        request=RegisterSerializer,
+        responses={
+            201: RegisterResponseSerializer,
+            400: APIMessageResponseSerializer,
+        },
+    )
+    def post(self, request):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        send_verification_email(user)
+
+        AuditLogService.log(
+            user=user,
+            action="REGISTER",
+            details={"ip": request.META.get("REMOTE_ADDR")},
+            request=request,
+        )
+
+        return Response(
+            {
+                "success": True,
+                "data": UserSerializer(user).data,
+                "message": "Account created. Check your email to verify your address before logging in.",
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
 class LoginView(APIView):
-    authentication_classes = [CSRFEnforcedSessionAuthentication]
+    authentication_classes = [CSRFProtectedSessionAuthentication]
     permission_classes = [permissions.AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "login"
@@ -53,15 +93,12 @@ class LoginView(APIView):
         username = serializer.validated_data["username"]
         password = serializer.validated_data["password"]
 
-        try:
-            user = User.objects.get(username=username)
-        except User.DoesNotExist:
+        user = User.objects.filter(username=username).first()
+        if user is None:
+            user = User.objects.filter(email__iexact=username).first()
+        if user is None:
             return Response(
-                {
-                    "success": False,
-                    "data": None,
-                    "message": "Invalid credentials.",
-                },
+                {"success": False, "data": None, "message": "Invalid credentials."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -70,27 +107,19 @@ class LoginView(APIView):
                 {
                     "success": False,
                     "data": None,
-                    "message": (
-                        "Account is temporarily locked. "
-                        "Please try again later."
-                    ),
+                    "message": "Account is temporarily locked. Please try again later.",
                 },
                 status=status.HTTP_423_LOCKED,
             )
 
         if not user.is_active:
             return Response(
-                {
-                    "success": False,
-                    "data": None,
-                    "message": "Invalid credentials.",
-                },
+                {"success": False, "data": None, "message": "Invalid credentials."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
         if not user.check_password(password):
             user.increment_failed_attempts()
-
             AuditLogService.log(
                 user=user,
                 action="LOGIN_FAILED",
@@ -99,14 +128,19 @@ class LoginView(APIView):
                     "ip": self._get_client_ip(request),
                 },
             )
+            return Response(
+                {"success": False, "data": None, "message": "Invalid credentials."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
+        if not user.email_verified:
             return Response(
                 {
                     "success": False,
                     "data": None,
-                    "message": "Invalid credentials.",
+                    "message": "Verify your email address before logging in.",
                 },
-                status=status.HTTP_401_UNAUTHORIZED,
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         user.reset_failed_attempts()
@@ -143,10 +177,8 @@ class LoginView(APIView):
 
     def _get_client_ip(self, request):
         x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
-
         if x_forwarded_for:
             return x_forwarded_for.split(",")[0].strip()
-
         return request.META.get("REMOTE_ADDR")
 
 
@@ -163,7 +195,6 @@ class LogoutView(APIView):
     )
     def post(self, request):
         refresh_token = request.data.get("refresh")
-
         if refresh_token:
             try:
                 RefreshToken(refresh_token).blacklist()
@@ -182,14 +213,11 @@ class LogoutView(APIView):
             action="LOGOUT",
             details={"ip": request.META.get("REMOTE_ADDR")},
         )
-
         return Response(
             {
                 "success": True,
                 "data": None,
-                "message": (
-                    "Logout successful. Submit the refresh token to revoke it."
-                ),
+                "message": "Logout successful. Submit the refresh token to revoke it.",
             },
             status=status.HTTP_200_OK,
         )
@@ -230,7 +258,6 @@ class ChangePasswordView(APIView):
             action="CHANGE_PASSWORD",
             details={},
         )
-
         return Response(
             {
                 "success": True,
@@ -251,7 +278,7 @@ class UserListView(generics.ListCreateAPIView):
         filters.OrderingFilter,
     ]
     filterset_fields = ["is_active"]
-    search_fields = ["username", "email", "phone_number", "first_name", "last_name"]
+    search_fields = ["username", "email", "first_name", "last_name"]
     ordering_fields = ["date_joined", "username", "last_login"]
     ordering = ["-date_joined"]
 
@@ -272,6 +299,8 @@ class UserListView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         user = serializer.save()
+        if not user.email_verified:
+            send_verification_email(user)
         AuditLogService.log(
             user=self.request.user,
             action="CREATE_USER",
@@ -289,7 +318,10 @@ class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = User.objects.all()
 
     def perform_update(self, serializer):
+        previous_email = serializer.instance.email
         user = serializer.save()
+        if user.email != previous_email and not user.email_verified:
+            send_verification_email(user)
         AuditLogService.log(
             user=self.request.user,
             action="UPDATE_USER",

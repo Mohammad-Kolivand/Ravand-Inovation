@@ -1,4 +1,5 @@
 from django.conf import settings
+from drf_spectacular.utils import extend_schema
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics, permissions
 from rest_framework.filters import OrderingFilter, SearchFilter
@@ -14,13 +15,16 @@ from .models import ContactMessage
 from .serializers import (
     AdminContactMessageSerializer,
     ContactMessageCreateSerializer,
+    ContactPrivacyNoticeVersionSerializer,
 )
 
 
 class ContactPrivacyNoticeVersionView(APIView):
+    serializer_class = ContactPrivacyNoticeVersionSerializer
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
 
+    @extend_schema(responses=ContactPrivacyNoticeVersionSerializer)
     def get(self, request):
         return Response({"version": settings.CONTACT_PRIVACY_NOTICE_VERSION})
 

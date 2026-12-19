@@ -1,52 +1,64 @@
 # روند | Ravand Innovation
 
-مخزن یکپارچه وب‌سایت شرکتی روند نوآوری؛ شامل بک‌اند Django REST Framework در ریشه و فرانت‌اند Next.js در پوشه frontend/.
+مخزن یکپارچه پروژه روند نوآوری با دو مسیر مستقل:
 
-## بخش‌های پروژه
-| مسیر | مسئولیت |
-|---|---|
-| apps/ | اپلیکیشن‌های دامنه بک‌اند Django |
-| config/ | تنظیمات و URLهای Django |
-| docker/ | پیکربندی سرویس‌های زیرساختی |
-| frontend/ | وب‌سایت فارسی Next.js و TypeScript |
-| docs/API_CONTRACT.md | قرارداد API برای فرانت‌اند |
-| docs/FRONTEND_GUIDE.md | راهنمای توسعه فرانت‌اند |
-| docs/DEPLOYMENT.md | راهنمای استقرار و راه‌اندازی |
+- backend/: بک‌اند Django REST Framework
+- frontend/: فرانت‌اند Next.js و TypeScript، شامل وب‌سایت عمومی و پنل‌های کارجو، کارفرما و مدیریت.
 
 ## فناوری‌ها
-**Backend:** Python، Django 5.2، Django REST Framework، PostgreSQL، Redis، Celery، JWT/session authentication، OpenAPI و Docker Compose.
 
-**Frontend:** Next.js 15، React 19، TypeScript strict، CSS اختصاصی، Vazirmatn و lucide-react.
+**Backend:** Python، Django REST Framework، PostgreSQL، Redis، Celery، OpenAPI و S3-compatible storage.
 
-## اجرای بک‌اند
-```bash
-cp .env.example .env
-# مقادیر محرمانه و اتصال پایگاه داده را در .env تنظیم کنید
-docker compose up --build -d
-docker compose exec api python manage.py createsuperuser
-```
+**Frontend:** Next.js، React، TypeScript و رابط فارسی RTL.
 
-## اجرای فرانت‌اند
-```bash
-cd frontend
-cp .env.example .env.local
-npm install
-npm run dev
-```
-سایت توسعه در http://localhost:3000 در دسترس است. آدرس API را در .env.local تنظیم کنید.
+## فناوری‌های بک‌اند
+
+Python، Django 5.2، Django REST Framework، PostgreSQL، Redis، Celery، JWT و Session Authentication، OpenAPI، Docker Compose و S3-compatible object storage.
+
+## اجرای محلی
+
+از پوشه backend اجرا کنید:
+
+    cp .env.example .env
+    docker compose up --build -d
+    docker compose ps
+    docker compose exec api python manage.py createsuperuser
+
+API در http://127.0.0.1:8000، سلامت سرویس در /health/، مستندات Swagger در /api/docs/ و OpenAPI در /api/schema/ در دسترس است.
+
+## تست و اعتبارسنجی
+
+    python manage.py check
+    python manage.py makemigrations --check --dry-run
+    python manage.py test
+    python manage.py spectacular --file /tmp/openapi.yaml --validate --fail-on-warn
+
+## احراز هویت
+
+- ثبت‌نام عمومی با نام کاربری، ایمیل و رمز عبور انجام می‌شود.
+- لینک تأیید به ایمیل ثبت‌شده ارسال می‌شود و تا پیش از تأیید، ورود ممکن نیست.
+- بازیابی رمز عبور و ارسال مجدد لینک تأیید از طریق ایمیل انجام می‌شود.
+- ورود با نام کاربری و رمز عبور است؛ هیچ OTP، درگاه پیامکی یا تأیید تلفن وجود ندارد.
+- ایمیل مدیریتی نیز هنگام تغییر باید دوباره تأیید شود.
+
+## فایل‌ها و امنیت
+
+- رزومه‌ها در فضای ذخیره‌سازی خصوصی جداگانه نگهداری می‌شوند و URL عمومی ندارند.
+- روی سرور خود پروژه، رسانه و رزومه می‌توانند روی volumeهای پایدار و جداگانه فایل‌سیستم ذخیره شوند؛ S3-compatible اختیاری است.
+- رزومه‌ها قبل از قابل دانلود شدن باید از ClamAV عبور کنند.
+- تنظیمات Production، دامنه‌ها و کلیدها نباید در Git ذخیره شوند.
 
 ## مستندات
-- [قرارداد API](docs/API_CONTRACT.md)
-- [راهنمای فرانت‌اند](docs/FRONTEND_GUIDE.md)
-- [راهنمای استقرار](docs/DEPLOYMENT.md)
-- Swagger: /api/docs/
-- OpenAPI schema: /api/schema/
 
-## نکات پیش از انتشار
-- سرویس پیامکی عمداً تنظیم نشده است؛ جریان OTP تا انتخاب و پیکربندی ارائه‌دهنده واقعی با HTTP 503 غیرفعال می‌ماند.
-- متن اطلاعیه حریم خصوصی و سیاست نگهداری داده‌های تماس و استخدام باید توسط شرکت تأیید شود.
-- فرانت‌اند فعلی نقطه شروع طراحی و پیاده‌سازی رابط عمومی است؛ اتصال همه صفحات و فرم‌ها به API و تکمیل پنل مدیریتی در مراحل بعد انجام می‌شود.
-- استقرار عملیاتی، دامنه، HTTPS، فضای ذخیره‌سازی خصوصی، پایش و تست امنیتی باید در محیط مقصد انجام شوند.
+- docs/API_CONTRACT.md: قرارداد API
+- docs/DEPLOYMENT.md: راهنمای استقرار
+- docs/FRONTEND_GUIDE.md: وضعیت فرانت‌اند
 
-## طراحی رابط
-زبان رابط فارسی و جهت آن RTL است. رنگ‌های اصلی: #15173D، #270082، #7A0BC0 و #FA58B6. ساختار کد و شیوه توسعه در docs/FRONTEND_GUIDE.md توضیح داده شده است.
+## وضعیت فعلی توسعه
+
+محیط Docker Compose برای توسعه و آزمایش محلی است. استقرار نهایی روی سرور خود پروژه در مرحله‌ای جداگانه انجام می‌شود؛ در این مرحله هیچ تنظیم یا سرویس وابسته به ارائه‌دهنده میزبانی خارجی لازم نیست. موفقیت CI به‌تنهایی جایگزین آزمون یکپارچه API با فرانت‌اند نیست.
+
+
+## اجرای فرانت‌اند
+
+راهنمای مسیرها و اجرای فرانت‌اند در README ریشه مخزن و قرارداد اتصال API در `docs/API_CONTRACT.md` نگهداری می‌شود.

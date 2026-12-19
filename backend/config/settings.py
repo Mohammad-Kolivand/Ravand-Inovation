@@ -38,7 +38,6 @@ INSTALLED_APPS = [
     "storages",
     "apps.core.apps.CoreConfig",
     "apps.accounts.apps.AccountsConfig",
-    "apps.otp.apps.OtpConfig",
     "apps.products.apps.ProductsConfig",
     "apps.equipment.apps.EquipmentConfig",
     "apps.solutions.apps.SolutionsConfig",
@@ -67,6 +66,10 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.core.middleware.SecurityHeadersMiddleware",
 ]
+
+CORS_ALLOWED_ORIGINS = config("CORS_ALLOWED_ORIGINS", default="", cast=Csv())
+CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
+CORS_ALLOW_CREDENTIALS = True
 
 ROOT_URLCONF = "config.urls"
 
@@ -179,8 +182,7 @@ REST_FRAMEWORK = {
         "anon": "100/hour",
         "user": "1000/hour",
         "login": "5/minute",
-        "otp_request": "5/minute",
-        "otp_verify": "10/minute",
+        "registration": "5/hour",
         "job_application": "3/day",
         "contact_submit": "5/hour",
     },
@@ -209,6 +211,28 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "REST API for the Ravand Innovation corporate website and content management system.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SORT_OPERATIONS": True,
+    "ENUM_NAME_OVERRIDES": {
+        "PublicationStatusEnum": [
+            ("draft", "Draft"),
+            ("published", "Published"),
+            ("archived", "Archived"),
+        ],
+        "ContactMessageStatusEnum": [
+            ("new", "New"),
+            ("in_progress", "In progress"),
+            ("resolved", "Resolved"),
+            ("spam", "Spam"),
+        ],
+        "JobApplicationStatusEnum": [
+            ("submitted", "Submitted"),
+            ("reviewing", "Reviewing"),
+            ("shortlisted", "Shortlisted"),
+            ("rejected", "Rejected"),
+            ("hired", "Hired"),
+        ],
+    },
 }
 
 LANGUAGE_CODE = config("DJANGO_LANGUAGE_CODE", default="en-us")
@@ -221,70 +245,76 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"] if (BASE_DIR / "static").exists() else []
 
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
-PRIVATE_MEDIA_ROOT = Path(config("PRIVATE_MEDIA_ROOT", default=str(BASE_DIR / "private_media")))
+MEDIA_ROOT = Path(config("MEDIA_ROOT", default=str(BASE_DIR / "media")))
+PRIVATE_MEDIA_ROOT = Path(
+    config("PRIVATE_MEDIA_ROOT", default=str(BASE_DIR / "private_media"))
+)
 FILE_UPLOAD_PERMISSIONS = 0o600
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
 DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
-RESUME_VIRUS_SCAN_ENABLED = config("RESUME_VIRUS_SCAN_ENABLED", default=not DEBUG, cast=bool)
-MEDIA_UPLOADS_ENABLED = config("MEDIA_UPLOADS_ENABLED", default=DEBUG, cast=bool)
+
+RESUME_VIRUS_SCAN_ENABLED = config(
+    "RESUME_VIRUS_SCAN_ENABLED", default=not DEBUG, cast=bool
+)
+MEDIA_UPLOADS_ENABLED = config(
+    "MEDIA_UPLOADS_ENABLED", default=DEBUG, cast=bool
+)
 CLAMAV_HOST = config("CLAMAV_HOST", default="127.0.0.1")
 CLAMAV_PORT = config("CLAMAV_PORT", default=3310, cast=int)
 CLAMAV_TIMEOUT = config("CLAMAV_TIMEOUT", default=15, cast=int)
-RECRUITMENT_PRIVACY_NOTICE_VERSION = config("RECRUITMENT_PRIVACY_NOTICE_VERSION", default="v1")
-CONTACT_PRIVACY_NOTICE_VERSION = config("CONTACT_PRIVACY_NOTICE_VERSION", default="v1")
+RECRUITMENT_PRIVACY_NOTICE_VERSION = config(
+    "RECRUITMENT_PRIVACY_NOTICE_VERSION", default="v1"
+)
+CONTACT_PRIVACY_NOTICE_VERSION = config(
+    "CONTACT_PRIVACY_NOTICE_VERSION", default="v1"
+)
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
-CORS_ALLOWED_ORIGINS = config(
-    "CORS_ALLOWED_ORIGINS",
-    default="http://localhost:3000,http://127.0.0.1:3000",
-    cast=Csv(),
-)
-CORS_ALLOW_CREDENTIALS = True
-CORS_ALLOW_METHODS = ["DELETE", "GET", "OPTIONS", "PATCH", "POST", "PUT"]
-CORS_ALLOW_HEADERS = [
-    "accept",
-    "authorization",
-    "content-type",
-    "origin",
-    "user-agent",
-    "x-csrftoken",
-    "x-requested-with",
-]
-CSRF_TRUSTED_ORIGINS = config(
-    "CSRF_TRUSTED_ORIGINS",
-    default="http://localhost:3000,http://127.0.0.1:3000",
-    cast=Csv(),
-)
 
 USE_S3_STORAGE = config("USE_S3_STORAGE", default=False, cast=bool)
 if USE_S3_STORAGE:
-    STORAGES = {
-        "default": {"BACKEND": "storages.backends.s3boto3.S3Boto3Storage"},
-        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
-    }
+    AWS_STORAGE_BUCKET_NAME = config("AWS_STORAGE_BUCKET_NAME")
+    AWS_PRIVATE_RESUME_BUCKET_NAME = config("AWS_PRIVATE_RESUME_BUCKET_NAME")
     AWS_ACCESS_KEY_ID = config("AWS_ACCESS_KEY_ID")
     AWS_SECRET_ACCESS_KEY = config("AWS_SECRET_ACCESS_KEY")
-    AWS_STORAGE_BUCKET_NAME = config("AWS_STORAGE_BUCKET_NAME")
     AWS_S3_ENDPOINT_URL = config("AWS_S3_ENDPOINT_URL", default=None)
     AWS_S3_REGION_NAME = config("AWS_S3_REGION_NAME", default="us-east-1")
     AWS_DEFAULT_ACL = None
     AWS_QUERYSTRING_AUTH = True
+    AWS_QUERYSTRING_EXPIRE = 3600
     AWS_S3_FILE_OVERWRITE = False
+    AWS_S3_SIGNATURE_VERSION = "s3v4"
+    AWS_S3_ADDRESSING_STYLE = "auto"
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
 else:
     STORAGES = {
-        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
     }
+
+if MEDIA_UPLOADS_ENABLED and not DEBUG and not RESUME_VIRUS_SCAN_ENABLED:
+    raise ImproperlyConfigured(
+        "Production media uploads require malware scanning to be enabled."
+    )
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = True
-CSRF_COOKIE_SAMESITE = 'Lax'
-SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = config("CSRF_COOKIE_SAMESITE", default="Lax")
+SESSION_COOKIE_SAMESITE = config("SESSION_COOKIE_SAMESITE", default="Lax")
 CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_SECURE = not DEBUG
 SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=not DEBUG, cast=bool)
@@ -306,5 +336,49 @@ EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@localhost")
 
-# Leave empty until Ravand selects an SMS gateway.
-OTP_SMS_PROVIDER = config("OTP_SMS_PROVIDER", default="").strip()
+
+LOG_LEVEL = config("LOG_LEVEL", default="INFO")
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "standard": {
+            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "standard",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": LOG_LEVEL,
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+    },
+}
+
+SENTRY_DSN = config("SENTRY_DSN", default="")
+if SENTRY_DSN:
+    import sentry_sdk
+    from sentry_sdk.integrations.django import DjangoIntegration
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        integrations=[DjangoIntegration()],
+        environment=config(
+            "SENTRY_ENVIRONMENT",
+            default="development" if DEBUG else "production",
+        ),
+        traces_sample_rate=config(
+            "SENTRY_TRACES_SAMPLE_RATE", default=0.0, cast=float
+        ),
+        send_default_pii=False,
+    )

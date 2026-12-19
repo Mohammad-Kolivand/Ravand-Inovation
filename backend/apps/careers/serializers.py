@@ -36,11 +36,15 @@ class PublicJobPostingSerializer(serializers.ModelSerializer):
 class JobApplicationCreateSerializer(serializers.ModelSerializer):
     privacy_notice_version = serializers.CharField(write_only=True, max_length=32)
     privacy_consent = serializers.BooleanField(write_only=True)
+    phone_number = serializers.RegexField(
+        regex=r"^\+[1-9]\d{7,14}$",
+        max_length=16,
+    )
     resume = serializers.FileField(write_only=True)
 
     class Meta:
         model = JobApplication
-        fields = ["full_name", "email", "cover_letter", "resume", "privacy_consent", "privacy_notice_version"]
+        fields = ["full_name", "email", "phone_number", "cover_letter", "resume", "privacy_consent", "privacy_notice_version"]
 
     def validate_resume(self, value):
         validate_resume_pdf(value)
@@ -68,15 +72,6 @@ class JobApplicationCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"job": "You have already applied for this position."}
             )
-        if not user.phone_verified_at:
-            raise serializers.ValidationError(
-                {"phone": "A verified phone number is required to apply."}
-            )
-        if not user.phone_number:
-            raise serializers.ValidationError(
-                {"phone": "Add and verify a phone number before applying."}
-            )
-        attrs["phone_number"] = user.phone_number
         return attrs
 
     def create(self, validated_data):
@@ -161,3 +156,11 @@ class DashboardSummarySerializer(serializers.Serializer):
     submitted = serializers.IntegerField()
     reviewing = serializers.IntegerField()
     shortlisted = serializers.IntegerField()
+
+
+class RecruitmentPrivacyNoticeVersionSerializer(serializers.Serializer):
+    version = serializers.CharField()
+
+
+class ErrorDetailSerializer(serializers.Serializer):
+    detail = serializers.CharField()

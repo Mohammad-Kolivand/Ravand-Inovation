@@ -51,9 +51,9 @@ def get_tokens_for_user(user):
 from rest_framework.authentication import SessionAuthentication
 
 
-class CSRFEnforcedSessionAuthentication(SessionAuthentication):
+class CSRFProtectedSessionAuthentication(SessionAuthentication):
     """
-    Enforce CSRF validation for OTP endpoints, including anonymous requests.
+    Enforce CSRF validation for session-authenticated login requests.
     """
 
     def authenticate(self, request):

@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_field
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
@@ -9,10 +10,9 @@ User = get_user_model()
 
 
 class UserSerializer(serializers.ModelSerializer):
-    is_phone_verified = serializers.BooleanField(read_only=True)
     roles = serializers.SerializerMethodField()
 
-    def get_roles(self, user):
+    def get_roles(self, user) -> list[str]:
         if user.is_superuser:
             return ["Administrator"]
         group_names = user.groups.filter(
@@ -26,9 +26,7 @@ class UserSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
-            "phone_number",
-            "phone_verified_at",
-            "is_phone_verified",
+            "email_verified",
             "first_name",
             "last_name",
             "must_change_password",
@@ -38,9 +36,8 @@ class UserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id",
-            "phone_number",
-            "phone_verified_at",
-            "is_phone_verified",
+            "email",
+            "email_verified",
             "must_change_password",
             "last_login",
             "date_joined",
@@ -95,8 +92,42 @@ class UpdateProfileSerializer(serializers.ModelSerializer):
         return value
 
 
+class RegisterSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(required=True)
+    password = serializers.CharField(write_only=True, validators=[validate_password])
+    password_confirm = serializers.CharField(write_only=True)
+
+    class Meta:
+        model = User
+        fields = ["username", "email", "password", "password_confirm"]
+
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("An account with this email already exists.")
+        return value
+
+    def validate(self, attrs):
+        if attrs["password"] != attrs["password_confirm"]:
+            raise serializers.ValidationError(
+                {"password_confirm": "Passwords do not match."}
+            )
+        return attrs
+
+    def create(self, validated_data):
+        validated_data.pop("password_confirm")
+        password = validated_data.pop("password")
+        return User.objects.create_user(password=password, **validated_data)
+
+
+class RegisterResponseSerializer(serializers.Serializer):
+    success = serializers.BooleanField()
+    data = UserSerializer()
+    message = serializers.CharField()
+
+
 class LoginSerializer(serializers.Serializer):
-    username = serializers.CharField()
+    username = serializers.CharField(help_text="Username or email address.")
     password = serializers.CharField()
 
 
@@ -119,11 +150,6 @@ class LoginResponseSerializer(serializers.Serializer):
     message = serializers.CharField()
 
 
-
-
-
-
-
 class LogoutRequestSerializer(serializers.Serializer):
     refresh = serializers.CharField(required=False, allow_blank=False)
 
@@ -134,7 +160,7 @@ class APIMessageResponseSerializer(serializers.Serializer):
     message = serializers.CharField()
 
 
-
+@extend_schema_field(serializers.ListField(child=serializers.CharField()))
 class UserRolesField(serializers.Field):
     def to_representation(self, user):
         role_names = user.groups.filter(
@@ -148,16 +174,13 @@ class UserRolesField(serializers.Field):
 
         invalid_roles = sorted(set(data) - set(ROLE_DEFINITIONS))
         if invalid_roles:
-            raise serializers.ValidationError(
-                {"invalid_roles": invalid_roles}
-            )
+            raise serializers.ValidationError({"invalid_roles": invalid_roles})
 
         return list(dict.fromkeys(data))
 
 
 class AdminUserSerializer(serializers.ModelSerializer):
     roles = UserRolesField(required=False)
-    is_phone_verified = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
@@ -165,9 +188,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
-            "phone_number",
-            "phone_verified_at",
-            "is_phone_verified",
+            "email_verified",
             "first_name",
             "last_name",
             "is_active",
@@ -178,14 +199,22 @@ class AdminUserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id",
-            "phone_verified_at",
-            "is_phone_verified",
+            "email_verified",
             "last_login",
             "date_joined",
         ]
 
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exclude(pk=self.instance.pk).exists():
+            raise serializers.ValidationError("An account with this email already exists.")
+        return value
+
     def update(self, instance, validated_data):
         roles = validated_data.pop("roles", None)
+        new_email = validated_data.get("email")
+        if new_email and new_email.lower() != (instance.email or "").lower():
+            instance.email_verified = False
 
         for field, value in validated_data.items():
             setattr(instance, field, value)
@@ -203,6 +232,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
 
 
 class AdminUserCreateSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(required=True)
     password = serializers.CharField(
         write_only=True,
         validators=[validate_password],
@@ -216,7 +246,6 @@ class AdminUserCreateSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
-            "phone_number",
             "first_name",
             "last_name",
             "password",
@@ -225,6 +254,12 @@ class AdminUserCreateSerializer(serializers.ModelSerializer):
             "roles",
         ]
         read_only_fields = ["id"]
+
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("An account with this email already exists.")
+        return value
 
     def validate(self, attrs):
         if attrs["password"] != attrs["password_confirm"]:

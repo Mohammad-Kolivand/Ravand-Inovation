@@ -1,87 +1,112 @@
-# راهنمای استقرار پروژه روند نوآوری
+# راه‌اندازی و آماده‌سازی بک‌اند Ravand
 
-این مخزن عمومی شامل بک‌اند Django در ریشه و فرانت‌اند Next.js در پوشه frontend/ است. این راهنما مراحل پایه را توضیح می‌دهد؛ استقرار واقعی نیازمند تنظیم زیرساخت و مقادیر محیطی در مقصد است.
+این راهنما برای توسعه و آزمایش محلی نوشته شده است. استقرار نهایی روی سرور خود پروژه، پس از تکمیل توسعه و اتصال فرانت‌اند، در مرحله‌ای جداگانه انجام می‌شود.
 
-## پیش‌نیازها
-- Git
-- Python و pip مطابق نیازمندی‌های بک‌اند
-- Node.js نسخه 20 یا بالاتر و npm
+## پیش‌نیازهای توسعه
+
 - Docker و Docker Compose
-- دامنه و گواهی TLS معتبر برای محیط عمومی
+- Git
+- حداقل 4 گیگابایت RAM آزاد برای اجرای هم‌زمان PostgreSQL، Redis، API و ClamAV
+- پورت‌های محلی 5433، 6380، 8000 و 8080 آزاد باشند.
 
-## دریافت پروژه
-```bash
-git clone https://github.com/Mohammad-Kolivand/ravand-innovation.git
-cd ravand-innovation
-```
+## اجرای محلی
 
-## پیکربندی بک‌اند
-```bash
-cp .env.example .env
-```
-مقادیر امن و واقعی را تنظیم کنید: DJANGO_SECRET_KEY، DJANGO_DEBUG=False، DJANGO_ALLOWED_HOSTS، اطلاعات PostgreSQL، CORS_ALLOWED_ORIGINS و CSRF_TRUSTED_ORIGINS. فایل .env نباید commit شود.
+از پوشه backend:
 
-مقادیر NGINX_HOST و NGINX_PORT به‌ترتیب آدرس bind و پورت ورودی Nginx را مشخص می‌کنند. مقدار پیش‌فرض فقط روی localhost و پورت 8080 گوش می‌دهد.
+    cp .env.example .env
 
-## اجرای بک‌اند و Nginx
-```bash
-docker compose up --build -d
-docker compose ps
-docker compose logs -f api nginx
-docker compose exec api python manage.py createsuperuser
-```
-در اجرای محلی، ورودی Nginx در http://127.0.0.1:8080 و health check در http://127.0.0.1:8080/health/ در دسترس است. API مستقیم نیز برای عیب‌یابی محلی روی http://127.0.0.1:8000 در دسترس می‌ماند. Nginx فایل‌های static و media عمومی را از volumeهای مشترک می‌خواند؛ پوشه private_media رزومه‌ها به Nginx mount نشده است.
+در فایل `.env` مقدارهای `DJANGO_SECRET_KEY` و `POSTGRES_PASSWORD` را برای محیط محلی تغییر دهید. سپس اجرا کنید:
 
-برای worker:
-```bash
-docker compose --profile workers up -d celery-worker
-```
-Swagger در /api/docs/ و OpenAPI در /api/schema/ از طریق ورودی Nginx در دسترس هستند.
+    docker compose up --build -d
+    docker compose ps
 
-## پنل مدیریت
+برای مشاهده لاگ‌ها:
 
-پنل اختصاصی از مسیر `/admin` در فرانت‌اند در دسترس است. ورود با نام کاربری و رمز عبور، نشست امن و CSRF انجام می‌شود. حساب‌های دارای رمز اولیه باید پیش از استفاده از پنل آن را تغییر دهند. نقش‌های Administrator، Product Manager، Content Manager، HR Manager، Support Manager و SEO Manager منوها و دسترسی‌های متفاوت دارند. مسیر پیش‌فرض Django Admin در بک‌اند عمداً منتشر نشده است.
+    docker compose logs -f api db redis clamav nginx
 
-## اجرای فرانت‌اند
-```bash
-cd frontend
-cp .env.example .env.local
-```
-برای اجرای محلی، BACKEND_API_BASE_URL را روی آدرس API بک‌اند تنظیم کنید. در Production نیز همین متغیر باید در تنظیمات Vercel روی نشانی API Render قرار گیرد؛ مرورگر از مسیر هم‌مبدأ /api/backend عبور می‌کند تا کوکی نشست و CSRF به‌درستی منتقل شوند. سپس:
-```bash
-npm ci
-npm run typecheck
-npm run lint
-npm run build
-npm run start
-```
-Next.js را پشت reverse proxy با HTTPS یا روی پلتفرم میزبانی سازگار اجرا کنید.
+پس از سالم شدن سرویس‌ها، API در آدرس‌های زیر در دسترس است:
 
-## دامنه و شبکه
-- دامنه سایت و API را به سرویس‌های مربوط متصل و TLS را فعال کنید.
-- برای محیط عمومی، Nginx را پشت reverse proxy دارای TLS قرار دهید و NGINX_HOST/NGINX_PORT را متناسب با شبکه مقصد تنظیم کنید؛ از انتشار مستقیم HTTP عمومی بدون TLS خودداری کنید.
-- origin دقیق فرانت‌اند را در CORS_ALLOWED_ORIGINS و CSRF_TRUSTED_ORIGINS ثبت کنید.
-- پورت دیتابیس، Redis و ClamAV را در اینترنت عمومی منتشر نکنید.
-- برای رزومه‌ها از فضای ذخیره‌سازی خصوصی و دسترسی کنترل‌شده استفاده کنید.
-- بارگذاری رسانه در Render تا زمان اتصال فضای ذخیره‌سازی پایدار غیرفعال است؛ متغیر MEDIA_UPLOADS_ENABLED را فقط پس از پیکربندی storage پایدار فعال کنید.
+- API مستقیم: http://127.0.0.1:8000
+- API از مسیر Nginx: http://127.0.0.1:8080
+- Readiness و اتصال دیتابیس: http://127.0.0.1:8000/health/
+- Liveness: http://127.0.0.1:8000/health/live/
+- Swagger: http://127.0.0.1:8000/api/docs/
+- OpenAPI: http://127.0.0.1:8000/api/schema/
 
-## پیش از انتشار عمومی
-- سرویس پیامکی واقعی انتخاب و تنظیم شود؛ تا آن زمان OTP عمداً غیرفعال است و درخواست آن HTTP 503 می‌دهد.
-- سرویس ClamAV و فضای ذخیره‌سازی پایدار/خصوصی برای رزومه‌ها باید پیش از فعال‌سازی ارسال رزومه در Production provision شوند. پیکربندی Free فعلی دیسک پایدار ندارد؛ آپلود رزومه در صورت در دسترس نبودن اسکنر باید fail-closed بماند.
-- متن اطلاعیه حریم خصوصی فرم تماس و استخدام و مدت نگهداری داده‌ها توسط شرکت تأیید شود.
-- PostgreSQL، Redis، ClamAV، ذخیره‌سازی فایل و backup/restore در محیط مقصد آزمایش شوند.
-- تنظیمات امنیتی، مجوزها، دامنه‌ها و گواهی TLS بازبینی شوند.
-- تست امنیت مستقل و تست پذیرش کسب‌وکار انجام شود.
+برای ساخت مدیر اولیه:
 
-## نگهداری
-```bash
-docker compose logs -f api
-docker compose logs -f nginx
-docker compose logs -f db
-docker compose logs -f clamav
-docker compose down
-```
-از docker compose down -v در محیط دارای داده واقعی استفاده نکنید؛ volumeها را نیز حذف می‌کند.
+    docker compose exec api python manage.py createsuperuser
 
-## وضعیت استقرار
-این مخزن کد و تنظیمات پایه را ارائه می‌کند؛ ایجاد زیرساخت واقعی، اتصال دامنه، TLS، تنظیم پیامک، تأیید متن حقوقی و تست امنیتی باید در محیط مقصد انجام شود. موفقیت CI یا build به‌تنهایی به معنی استقرار عملیاتی یا تأیید امنیت نهایی نیست.
+برای اجرای worker وظایف پس‌زمینه، در صورت نیاز:
+
+    docker compose --profile workers up -d celery-worker
+
+## تنظیمات توسعه
+
+- ایمیل‌ها در حالت پیش‌فرض به کنسول بک‌اند نوشته می‌شوند؛ لینک تأیید و بازیابی رمز را از لاگ سرویس API بردارید.
+- محیط محلی از HTTP استفاده می‌کند؛ مقدار `DJANGO_DEBUG` از `.env` خوانده می‌شود تا کوکی‌های نشست و CSRF در مرورگر محلی قابل استفاده باشند.
+- دیتابیس Compose از PostgreSQL استفاده می‌کند، حتی اگر مقدار `DB_ENGINE` در فایل نمونه SQLite باشد.
+- Redis برای cache و صف Celery اجرا می‌شود.
+- ClamAV برای اسکن رزومه‌ها فعال است. اولین راه‌اندازی ممکن است به‌دلیل دریافت امضاهای ضدبدافزار زمان‌بر باشد.
+- فایل‌های رزومه در volume خصوصی جدا از رسانه عمومی نگهداری می‌شوند و از Nginx به‌صورت عمومی سرو نمی‌شوند.
+- برای اجرای فرانت‌اند، مقدار `NEXT_PUBLIC_API_URL` باید به API مستقیم محلی اشاره کند و مبدأ فرانت‌اند در `CORS_ALLOWED_ORIGINS` و `CSRF_TRUSTED_ORIGINS` ثبت شده باشد.
+
+## فضای ذخیره‌سازی فایل‌ها
+
+در توسعه محلی و روی سرور خود پروژه، فایل‌های رسانه و رزومه می‌توانند روی فایل‌سیستم پایدار و volumeهای جداگانه نگهداری شوند. Docker Compose از volumeهای مستقل `media_data` و `private_resume_data` استفاده می‌کند. مسیر رزومه خصوصی به Nginx mount نشده و URL عمومی ندارد؛ فقط endpoint مجاز پس از اسکن موفق فایل را ارائه می‌کند.
+
+S3-compatible اختیاری است و فقط در صورت انتخاب فضای ذخیره‌سازی object باید این متغیرها تنظیم شوند:
+
+- `USE_S3_STORAGE=True`
+- `AWS_ACCESS_KEY_ID`
+- `AWS_SECRET_ACCESS_KEY`
+- `AWS_STORAGE_BUCKET_NAME`
+- `AWS_PRIVATE_RESUME_BUCKET_NAME`
+- `AWS_S3_REGION_NAME`
+- `AWS_S3_ENDPOINT_URL` (در صورت نیاز ارائه‌دهنده)
+
+Bucket رزومه باید خصوصی باشد. دسترسی مستقیم عمومی به رزومه‌ها ممنوع است و دانلود فقط از endpoint مجاز و پس از اسکن موفق امکان‌پذیر است.
+
+## ایمیل
+
+برای توسعه، backend کنسولی ایمیل کافی است. پیش از استفاده واقعی باید SMTP معتبر تنظیم شود:
+
+- `EMAIL_HOST`
+- `EMAIL_PORT`
+- `EMAIL_HOST_USER`
+- `EMAIL_HOST_PASSWORD`
+- `EMAIL_USE_TLS`
+- `DEFAULT_FROM_EMAIL`
+- `EMAIL_VERIFICATION_URL`
+- `PASSWORD_RESET_URL`
+
+رمز SMTP و سایر secretها نباید در Git یا پیام‌های عمومی قرار بگیرند.
+
+## آزمون‌های بک‌اند
+
+از پوشه backend و در محیط مجازی دارای وابستگی‌ها:
+
+    python manage.py check
+    python manage.py makemigrations --check --dry-run
+    python manage.py test
+    python manage.py spectacular --file /tmp/openapi.yaml --validate --fail-on-warn
+
+در Docker:
+
+    docker compose exec api python manage.py check
+    docker compose exec api python manage.py test
+
+## بررسی‌های لازم پیش از تحویل بک‌اند به فرانت‌اند
+
+- ثبت‌نام، تأیید ایمیل، ارسال مجدد لینک و بازیابی رمز.
+- ورود، خروج، CSRF و حفظ نشست مرورگر.
+- کنترل دسترسی نقش‌ها و مالکیت کارفرما روی فرصت‌های شغلی و درخواست‌ها.
+- فهرست عمومی مشاغل، جزئیات، ثبت درخواست و مشاهده درخواست‌های خود کارجو.
+- آپلود PDF، رد فایل نامعتبر و رد آپلود در صورت در دسترس نبودن ClamAV.
+- عدم امکان دانلود رزومه توسط کاربر غیرمجاز یا قبل از اسکن موفق.
+- پنل کارفرما، پنل HR/Admin و خروجی CSV.
+- قرارداد OpenAPI و سازگاری پاسخ‌ها با کلاینت فرانت‌اند.
+
+## یادداشت مرحله سرور
+
+جزئیات استقرار روی سرور، دامنه و TLS، reverse proxy، firewall، backup/restore، سیاست نگهداری فایل‌ها و مانیتورینگ را پس از پایان توسعه و با توجه به سیستم‌عامل و ساختار سرور واقعی تعیین می‌کنیم. این مرحله خارج از محدوده اجرای محلی فعلی است.
