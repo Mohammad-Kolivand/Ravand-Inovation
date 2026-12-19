@@ -18,10 +18,12 @@ class RoleGroupSyncTests(TestCase):
         group = Group.objects.get(name=get_role_group_name("Director"))
         self.assertTrue(group.permissions.filter(content_type__app_label="accounts").exists())
         self.assertTrue(group.permissions.filter(content_type__app_label="careers").exists())
+        self.assertTrue(group.permissions.filter(content_type__app_label="media_manager").exists())
 
     def test_content_admin_is_limited_to_content_apps(self):
         group = Group.objects.get(name=get_role_group_name("Content Admin"))
         self.assertTrue(group.permissions.filter(content_type__app_label="products").exists())
+        self.assertTrue(group.permissions.filter(content_type__app_label="media_manager").exists())
         self.assertFalse(group.permissions.filter(content_type__app_label="accounts").exists())
         self.assertFalse(group.permissions.filter(content_type__app_label="careers").exists())
 
