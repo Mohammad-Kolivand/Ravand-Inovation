@@ -61,6 +61,9 @@ jobs:
       - name: Build backend Docker image
         if: matrix.python-version == '3.13'
         run: docker build --tag ravand-api:ci .
+      - name: Check writable storage directories
+        if: matrix.python-version == '3.13'
+        run: docker run --rm --entrypoint sh ravand-api:ci -c 'touch /app/media/.write-test /app/staticfiles/.write-test /app/private_media/.write-test'
       - name: Django system checks
         run: python manage.py check
       - name: Production security checks
