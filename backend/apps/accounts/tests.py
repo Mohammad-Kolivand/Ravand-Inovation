@@ -1,0 +1,164 @@
+from django.contrib.auth import get_user_model
+from rest_framework.test import APITestCase
+
+User = get_user_model()
+
+
+class ProfileSecurityTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="editor",
+            email="editor@example.com",
+            password="A-strong-test-password-2026",
+        )
+        self.client.force_authenticate(user=self.user)
+
+    def test_profile_cannot_grant_staff_or_superuser_access(self):
+        response = self.client.patch(
+            "/api/v1/auth/profile/",
+            {
+                "first_name": "Content",
+                "is_staff": True,
+                "is_superuser": True,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_staff)
+        self.assertFalse(self.user.is_superuser)
+        self.assertEqual(self.user.first_name, "Content")
+
+
+from django.contrib.auth.models import Group
+from apps.accounts.roles import get_role_group_name
+
+
+class AdminUserManagementAPITests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = User.objects.create_user(
+            username="ravand_admin",
+            email="admin@example.test",
+            password="A-strong-admin-password-2026",
+        )
+        group, _ = Group.objects.get_or_create(
+            name=get_role_group_name("Administrator")
+        )
+        cls.admin.groups.add(group)
+
+    def setUp(self):
+        self.client.force_authenticate(self.admin)
+
+    def test_administrator_can_create_user_with_roles(self):
+        response = self.client.post(
+            "/api/v1/auth/users/",
+            {
+                "username": "content_editor",
+                "email": "editor@example.test",
+                "password": "A-different-strong-password-2026!",
+                "password_confirm": "A-different-strong-password-2026!",
+                "roles": ["Content Manager"],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        user = User.objects.get(username="content_editor")
+        self.assertTrue(
+            user.groups.filter(
+                name=get_role_group_name("Content Manager")
+            ).exists()
+        )
+        self.assertTrue(user.must_change_password)
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+
+    def test_administrator_can_update_user_roles(self):
+        user = User.objects.create_user(
+            username="hr_editor",
+            email="hr-editor@example.test",
+            password="A-strong-user-password-2026",
+        )
+        response = self.client.patch(
+            f"/api/v1/auth/users/{user.pk}/",
+            {"roles": ["HR Manager"]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(
+            user.groups.filter(name=get_role_group_name("HR Manager")).exists()
+        )
+
+    def test_delete_deactivates_user_instead_of_removing_record(self):
+        user = User.objects.create_user(
+            username="disabled_user",
+            email="disabled@example.test",
+            password="A-strong-user-password-2026",
+        )
+        response = self.client.delete(f"/api/v1/auth/users/{user.pk}/")
+
+        self.assertEqual(response.status_code, 204)
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+
+    def test_regular_user_cannot_manage_users(self):
+        regular = User.objects.create_user(
+            username="regular_user",
+            email="regular@example.test",
+            password="A-strong-user-password-2026",
+        )
+        self.client.force_authenticate(regular)
+        response = self.client.get("/api/v1/auth/users/")
+
+        self.assertEqual(response.status_code, 403)
+
+
+class PasswordSessionLoginTests(APITestCase):
+    def setUp(self):
+        from rest_framework.test import APIClient
+
+        self.client = APIClient(enforce_csrf_checks=True)
+        self.user = User.objects.create_user(
+            username="panel_admin",
+            email="panel-admin@example.test",
+            password="A-strong-admin-password-2026",
+            is_staff=True,
+        )
+        csrf_response = self.client.get("/api/v1/auth/csrf/")
+        self.assertEqual(csrf_response.status_code, 200)
+        self.csrf_token = csrf_response.data["csrf_token"]
+
+    def test_password_login_requires_csrf(self):
+        response = self.client.post(
+            "/api/v1/auth/login/",
+            {"username": "panel_admin", "password": "A-strong-admin-password-2026"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_password_login_creates_secure_session_and_returns_rotated_csrf(self):
+        response = self.client.post(
+            "/api/v1/auth/login/",
+            {"username": "panel_admin", "password": "A-strong-admin-password-2026"},
+            format="json",
+            HTTP_X_CSRFTOKEN=self.csrf_token,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("csrf_token", response.data["data"])
+        self.assertIn("_auth_user_id", self.client.session)
+
+        profile = self.client.get("/api/v1/auth/profile/")
+        self.assertEqual(profile.status_code, 200)
+
+        logout = self.client.post(
+            "/api/v1/auth/logout/",
+            {},
+            format="json",
+            HTTP_X_CSRFTOKEN=response.data["data"]["csrf_token"],
+        )
+        self.assertEqual(logout.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
