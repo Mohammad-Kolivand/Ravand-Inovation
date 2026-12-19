@@ -36,11 +36,6 @@ class CareersAPITests(TestCase):
         cls.hr.groups.add(Group.objects.get(name=get_role_group_name("HR Manager")))
         cls.applicant = User.objects.create_user(
             username="applicant", email="applicant@example.test", password="Strong-test-pass-123",
-            phone_number="+989121234567", phone_verified_at=timezone.now(),
-        )
-        cls.unverified = User.objects.create_user(
-            username="unverified", email="unverified@example.test", password="Strong-test-pass-123",
-            phone_number="+989121234568",
         )
         cls.job = JobPosting.objects.create(
             title="Backend Developer",
@@ -77,21 +72,13 @@ class CareersAPITests(TestCase):
         )
         self.assertEqual(response.status_code, 403)
 
-    def test_unverified_phone_is_rejected_before_upload_processing(self):
-        self.client.force_authenticate(self.unverified)
-        response = self.client.post(
-            f"/api/v1/careers/jobs/{self.job.slug}/apply/",
-            {"full_name": "Test Applicant", "resume": valid_pdf(), "privacy_consent": True},
-            format="multipart",
-        )
-        self.assertEqual(response.status_code, 403)
-
-    def test_verified_user_can_submit_pdf_resume(self):
+    def test_authenticated_user_can_submit_pdf_resume(self):
         self.client.force_authenticate(self.applicant)
         response = self.client.post(
             f"/api/v1/careers/jobs/{self.job.slug}/apply/",
             {
                 "full_name": "Test Applicant",
+                "phone_number": "+989121234567",
                 "email": "applicant@example.test",
                 "resume": valid_pdf(),
                 "privacy_consent": True, "privacy_notice_version": "v1",
@@ -112,6 +99,7 @@ class CareersAPITests(TestCase):
             f"/api/v1/careers/jobs/{self.job.slug}/apply/",
             {
                 "full_name": "Test Applicant",
+                "phone_number": "+989121234567",
                 "resume": SimpleUploadedFile("resume.txt", b"not a pdf"),
                 "privacy_consent": True,
             "privacy_notice_version": "v1",
@@ -125,6 +113,7 @@ class CareersAPITests(TestCase):
         self.client.force_authenticate(self.applicant)
         payload = {
             "full_name": "Test Applicant",
+                "phone_number": "+989121234567",
             "resume": valid_pdf(),
             "privacy_consent": True,
             "privacy_notice_version": "v1",
@@ -203,6 +192,7 @@ class CareersAPITests(TestCase):
             f"/api/v1/careers/jobs/{self.job.slug}/apply/",
             {
                 "full_name": "Test Applicant",
+                "phone_number": "+989121234567",
                 "resume": valid_pdf(),
                 "privacy_consent": True,
                 "privacy_notice_version": "old-version",
@@ -219,6 +209,7 @@ class CareersAPITests(TestCase):
             f"/api/v1/careers/jobs/{self.job.slug}/apply/",
             {
                 "full_name": "Test Applicant",
+                "phone_number": "+989121234567",
                 "resume": SimpleUploadedFile("resume.pdf", b"not a real PDF"),
                 "privacy_consent": True,
                 "privacy_notice_version": "v1",
@@ -233,14 +224,12 @@ class CareersAPITests(TestCase):
             username="other_applicant",
             email="other-applicant@example.test",
             password="Strong-test-pass-123",
-            phone_number="+989121234569",
-            phone_verified_at=timezone.now(),
         )
         JobApplication.objects.create(
             job=self.job,
             applicant=other,
             full_name="Other Applicant",
-            phone_number=other.phone_number,
+            phone_number="+989121234569",
             privacy_consent_at=timezone.now(),
             privacy_notice_version="v1",
             resume=valid_pdf(),
@@ -256,7 +245,7 @@ class CareersAPITests(TestCase):
             job=self.job,
             applicant=self.applicant,
             full_name="Test Applicant",
-            phone_number=self.applicant.phone_number,
+            phone_number="+989121234567",
             privacy_consent_at=timezone.now(),
             resume=valid_pdf(),
         )
