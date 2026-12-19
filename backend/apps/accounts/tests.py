@@ -85,6 +85,36 @@ class AdminUserManagementAPITests(APITestCase):
         self.assertEqual(response.status_code, 400)
         self.assertFalse(User.objects.filter(username="multi_role_user").exists())
 
+    def test_director_role_cannot_be_assigned_to_another_account(self):
+        response = self.client.post(
+            "/api/v1/auth/users/",
+            {
+                "username": "second_director",
+                "email": "second-director@example.test",
+                "password": "A-different-strong-password-2026!",
+                "password_confirm": "A-different-strong-password-2026!",
+                "roles": ["Director"],
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(User.objects.filter(username="second_director").exists())
+
+    def test_existing_account_cannot_be_promoted_to_director(self):
+        user = User.objects.create_user(
+            username="future_director",
+            email="future-director@example.test",
+            password="A-strong-user-password-2026",
+        )
+        response = self.client.patch(
+            f"/api/v1/auth/users/{user.pk}/",
+            {"roles": ["Director"]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        user.refresh_from_db()
+        self.assertFalse(user.groups.filter(name=get_role_group_name("Director")).exists())
+
     def test_director_account_cannot_be_updated_or_deactivated_from_user_manager(self):
         update = self.client.patch(
             f"/api/v1/auth/users/{self.admin.pk}/",
