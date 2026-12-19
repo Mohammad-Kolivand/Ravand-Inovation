@@ -1,0 +1,1 @@
+import ProtectedPanel from "@/components/ProtectedPanel";export default function AdminPages(){return <ProtectedPanel allowed={["Content Admin"]} title="مدیریت صفحات"><h1>مدیریت صفحات سایت</h1><p className="muted">API صفحات عمومی: /api/v1/pages/</p></ProtectedPanel>}

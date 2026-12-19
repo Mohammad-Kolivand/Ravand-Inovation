@@ -1,0 +1,1 @@
+import ProtectedPanel from "@/components/ProtectedPanel";export default function AdminSEO(){return <ProtectedPanel allowed={["Content Admin"]} title="مدیریت سئو"><h1>مدیریت سئو</h1><p className="muted">عنوان، توضیحات، canonical و robots برای محتوای سایت.</p></ProtectedPanel>}

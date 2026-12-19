@@ -1,0 +1,1 @@
+import ProtectedPanel from "@/components/ProtectedPanel";import HRQueue from "@/components/HRQueue";export default function HRJobs(){return <ProtectedPanel allowed={["HR Manager"]} title="فرصت‌های شغلی"><h1>فرصت‌های شغلی</h1><p className="muted">فهرست فرصت‌های شغلی و وضعیت انتشار آن‌ها.</p><HRQueue kind="jobs"/></ProtectedPanel>}
