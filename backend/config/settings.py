@@ -337,6 +337,14 @@ EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@localhost")
+EMAIL_VERIFICATION_URL = config(
+    "EMAIL_VERIFICATION_URL",
+    default="http://localhost:3000/verify-email",
+)
+PASSWORD_RESET_URL = config(
+    "PASSWORD_RESET_URL",
+    default="http://localhost:3000/reset-password",
+)
 
 
 LOG_LEVEL = config("LOG_LEVEL", default="INFO")
