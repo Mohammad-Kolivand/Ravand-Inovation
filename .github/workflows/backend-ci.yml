@@ -60,6 +60,8 @@ jobs:
         run: cp .env.example .env && docker compose config --quiet
       - name: Django system checks
         run: python manage.py check
+      - name: Production security checks
+        run: DJANGO_DEBUG=False SECURE_SSL_REDIRECT=True python manage.py check --deploy
       - name: Migration consistency
         run: python manage.py makemigrations --check --dry-run
       - name: Test suite
