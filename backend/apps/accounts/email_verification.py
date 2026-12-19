@@ -50,18 +50,22 @@ def send_verification_email(user):
         "http://localhost:3000/verify-email",
     ).rstrip("/")
     verification_url = f"{base_url}?uid={uid}&token={token}"
-
-    send_mail(
-        subject="Verify your Ravand account",
-        message=(
-            "Welcome to Ravand. Verify your email address using this link:\n\n"
-            f"{verification_url}\n\n"
-            "If you did not create this account, you can ignore this email."
-        ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[user.email],
-        fail_silently=False,
-    )
+    try:
+        send_mail(
+            subject="Verify your Ravand account",
+            message=(
+                "Welcome to Ravand. Verify your email address using this link:\\n\\n"
+                f"{verification_url}\\n\\n"
+                "If you did not create this account, you can ignore this email."
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+            fail_silently=False,
+        )
+        return True
+    except Exception:
+        logger.exception("Could not send account verification email to user %s", user.pk)
+        return False
 
 
 def send_password_reset_email(user):
@@ -72,18 +76,23 @@ def send_password_reset_email(user):
         "http://localhost:3000/reset-password",
     ).rstrip("/")
     reset_url = f"{base_url}?uid={uid}&token={token}"
-    send_mail(
-        subject="Reset your Ravand password",
-        message=(
-            "A password reset was requested for your Ravand account. "
-            "Use this link to choose a new password:\n\n"
-            f"{reset_url}\n\n"
-            "If you did not request this, you can ignore this email."
-        ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[user.email],
-        fail_silently=False,
-    )
+    try:
+        send_mail(
+            subject="Reset your Ravand password",
+            message=(
+                "A password reset was requested for your Ravand account. "
+                "Use this link to choose a new password:\\n\\n"
+                f"{reset_url}\\n\\n"
+                "If you did not request this, you can ignore this email."
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+            fail_silently=False,
+        )
+        return True
+    except Exception:
+        logger.exception("Could not send password reset email to user %s", user.pk)
+        return False
 
 
 class PasswordResetRequestView(APIView):
