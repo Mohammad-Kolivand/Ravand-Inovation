@@ -214,6 +214,11 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "SORT_OPERATIONS": True,
     "ENUM_NAME_OVERRIDES": {
+        "PublicationStatusEnum": [
+            ("draft", "Draft"),
+            ("published", "Published"),
+            ("archived", "Archived"),
+        ],
         "ContactMessageStatusEnum": [
             ("new", "New"),
             ("in_progress", "In progress"),
