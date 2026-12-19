@@ -476,10 +476,21 @@ class EmployerApplicationDetailView(AdminApplicationDetailView):
         return queryset.filter(job__created_by=self.request.user)
 
 
+class EmployerDashboardSerializer(serializers.Serializer):
+    jobs = serializers.IntegerField()
+    open_jobs = serializers.IntegerField()
+    applications = serializers.IntegerField()
+    submitted = serializers.IntegerField()
+    reviewing = serializers.IntegerField()
+    shortlisted = serializers.IntegerField()
+
+
 class EmployerDashboardView(APIView):
+    serializer_class = EmployerDashboardSerializer
     permission_classes = [HasRavandRole]
     required_roles = ["Administrator", "Employer"]
 
+    @extend_schema(responses=EmployerDashboardSerializer)
     def get(self, request):
         jobs = JobPosting.objects.all()
         applications = JobApplication.objects.all()
@@ -509,9 +520,18 @@ class EmployerDashboardView(APIView):
 
 
 class AdminApplicationExportView(APIView):
+    serializer_class = ErrorDetailSerializer
     permission_classes = [HasRavandRole]
     required_roles = CAREERS_ROLES
 
+    @extend_schema(
+        responses={
+            200: OpenApiResponse(
+                response=OpenApiTypes.BINARY,
+                description="CSV export of recruitment applications",
+            )
+        }
+    )
     def get(self, request):
         applications = JobApplication.objects.select_related(
             "job", "applicant", "reviewed_by"
