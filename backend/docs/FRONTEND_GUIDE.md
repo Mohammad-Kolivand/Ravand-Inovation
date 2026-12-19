@@ -1,45 +1,60 @@
-# وضعیت فرانت‌اند Ravand
+# راهنمای فرانت‌اند Ravand
 
-پوشه frontend/ عمداً خالی نگه داشته شده است. فرانت‌اند قبلی مبنای توسعه نیست و قرار است بعداً از صفر و مرحله‌به‌مرحله ساخته شود.
+فرانت‌اند جدید با Next.js App Router، React و TypeScript در مسیر `frontend/` ساخته شده و راست‌چین و فارسی است.
 
-هنگام شروع توسعه، قرارداد API در API_CONTRACT.md و مستندات Swagger در /api/docs/ مرجع اتصال خواهند بود.
+## اجرای محلی
 
-## قرارداد احراز هویت
+```bash
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev
+```
 
-- ساخت حساب با نام کاربری، ایمیل و رمز عبور از مسیر POST /api/v1/auth/register/ انجام می‌شود.
-- ورود با نام کاربری و رمز عبور از مسیر POST /api/v1/auth/login/ انجام می‌شود.
-- ثبت‌نام ایمیلی است و حساب تا زمان تأیید ایمیل امکان ورود ندارد؛ محدودیت نرخ ۵ درخواست در ساعت برای هر IP اعمال می‌شود.
-- ابتدا برای دریافت CSRF از GET /api/v1/auth/csrf/ استفاده کنید.
-- برای درخواست‌های تغییردهنده، کوکی نشست را نگه دارید و هدر X-CSRFToken را ارسال کنید.
-- خروج از نشست از مسیر POST /api/v1/auth/logout/ انجام می‌شود.
-- از ذخیره access token در localStorage خودداری کنید.
+متغیر `NEXT_PUBLIC_API_URL` باید به origin بک‌اند اشاره کند؛ برای توسعه محلی مقدار پیش‌فرض `http://127.0.0.1:8000` است.
 
-## درخواست استخدام
+## مسیرهای پیاده‌سازی‌شده
 
-درخواست استخدام نیازمند حساب کاربری واردشده است، اما تأیید شماره تلفن ندارد. فرم باید phone_number متقاضی را به‌عنوان اطلاعات تماس همراه فایل PDF، رضایت‌نامه و نسخه اطلاعیه حریم خصوصی ارسال کند.
+- `/`: صفحه اصلی
+- `/jobs`: فهرست و جست‌وجوی فرصت‌های شغلی
+- `/jobs/[slug]`: جزئیات آگهی و ارسال رزومه PDF
+- `/register`: ثبت‌نام با ایمیل
+- `/login`: ورود با نام کاربری و رمز عبور
+- `/verify-email`: تأیید ایمیل
+- `/forgot-password` و `/reset-password`: بازیابی رمز
+- `/dashboard`: پنل کارجو و درخواست‌های او
+- `/employer`: مدیریت آگهی‌ها، انتشار، بایگانی و بررسی درخواست‌های کارفرما
+- `/admin`: داشبورد منابع انسانی و مدیریت درخواست‌ها
+- `/admin/users`: ایجاد کاربر، تخصیص نقش و فعال/غیرفعال‌سازی حساب
 
-## محدودیت‌های فعلی
+## احراز هویت و کوکی‌ها
 
-- هیچ سرویس پیامکی، OTP یا ورود با شماره تلفن وجود ندارد.
-- پنل مدیریتی فرانت‌اند هنوز ساخته نشده است.
-- متن نهایی حریم خصوصی و محتوای واقعی شرکت باید از سوی شرکت تأیید شود.
+فرانت‌اند از Session Authentication استفاده می‌کند و کوکی نشست را با `credentials: include` نگه می‌دارد. قبل از درخواست‌های تغییردهنده، CSRF token از `/api/v1/auth/csrf/` دریافت و در هدر `X-CSRFToken` ارسال می‌شود. توکن JWT در localStorage ذخیره نمی‌شود.
 
+در محیط Production، دامنه فرانت‌اند باید در `CORS_ALLOWED_ORIGINS` و `CSRF_TRUSTED_ORIGINS` بک‌اند ثبت شود. برای استقرار بین originهای جداگانه، HTTPS و تنظیمات کوکی Secure/SameSite الزامی است. برخی مرورگرها کوکی‌های third-party را مسدود می‌کنند؛ استفاده از دامنه‌های هم‌سایت برای فرانت‌اند و API توصیه می‌شود.
 
-## Email-based account flows
+## ایمیل
 
-Registration is email-based. After `POST /api/v1/auth/register/`, show a message asking the user to check their inbox. The email link opens the frontend verification page with `uid` and `token` query parameters; POST both values to `/api/v1/auth/email/verify/`. Provide a resend action using `POST /api/v1/auth/email/resend-verification/`.
+ثبت‌نام فقط با ایمیل انجام می‌شود. پس از ثبت‌نام، کاربر باید لینک تأیید را از ایمیل باز کند. صفحه تأیید `uid` و `token` را به endpoint تأیید می‌فرستد. صفحه ثبت‌نام امکان ارسال مجدد لینک را دارد. بازیابی رمز نیز با لینک ایمیلی انجام می‌شود.
 
-Password recovery uses `POST /api/v1/auth/password/reset/` with the account email, followed by a frontend reset page that POSTs `uid`, `token`, and `new_password` to `/api/v1/auth/password/reset/confirm/`. Do not reveal whether an email address belongs to an account.
+در Render مقدارهای `EMAIL_VERIFICATION_URL` و `PASSWORD_RESET_URL` باید به مسیرهای واقعی همین فرانت‌اند اشاره کنند. اطلاعات SMTP فقط در متغیرهای محرمانه محیط استقرار تنظیم شوند.
 
-## Applicant and employer portal
+## قرارداد API
 
-Applicants can list their applications at `GET /api/v1/careers/my-applications/` and retrieve an individual application at `GET /api/v1/careers/my-applications/{id}/`.
+- قرارداد کامل: `backend/docs/API_CONTRACT.md`
+- Swagger: `/api/docs/`
+- OpenAPI: `/api/schema/`
 
-Users with the Employer role can manage only their own job postings and applications:
-- `/api/v1/careers/employer/dashboard/`
-- `/api/v1/careers/employer/jobs/`
-- `/api/v1/careers/employer/jobs/{slug}/`
-- `/api/v1/careers/employer/applications/`
-- `/api/v1/careers/employer/applications/{id}/`
+## استقرار Vercel
 
-Public job listings support filtering by employment_type, department and location, plus text search and ordering.
+مخزن را در Vercel متصل کنید و Root Directory را `frontend` انتخاب کنید. متغیر `NEXT_PUBLIC_API_URL` را برابر origin عمومی API قرار دهید. Build Command پیش‌فرض `next build` است.
+
+## اعتبارسنجی
+
+```bash
+npm install
+npm run typecheck
+npm run build
+```
+
+این نسخه رابط‌های اصلی عمومی و استخدام را پیاده‌سازی می‌کند. محتوای واقعی شرکت، تصاویر، سیاست حریم خصوصی نهایی و دامنه‌های رسمی باید توسط مالک محصول تأیید و جایگزین متن‌های عمومی شوند.
