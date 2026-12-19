@@ -14,6 +14,7 @@ User = get_user_model()
 class PasswordRecoveryTests(APITestCase):
     def setUp(self):
         cache.clear()
+        mail.outbox.clear()
         self.user = User.objects.create_user(
             username="reset_user",
             email="reset-user@example.test",
