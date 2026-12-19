@@ -295,3 +295,29 @@ class AccountEmailLinkTests(APITestCase):
         self.assertTrue(send_password_reset_email(user))
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("https://ravand.example/reset-password?uid=", mail.outbox[0].body)
+
+
+class PasswordChangeRevokesJWTTests(APITestCase):
+    def test_password_change_invalidates_previously_issued_access_token(self):
+        from apps.accounts.authentication import get_tokens_for_user
+
+        user = User.objects.create_user(
+            username="jwt_password_user",
+            email="jwt-password@example.test",
+            password="A-strong-before-password-2026!",
+            email_verified=True,
+        )
+        tokens = get_tokens_for_user(user)
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {tokens['access']}"
+        )
+        self.assertEqual(
+            self.client.get("/api/v1/auth/profile/").status_code,
+            200,
+        )
+
+        user.set_password("A-strong-after-password-2026!")
+        user.save(update_fields=["password"])
+
+        response = self.client.get("/api/v1/auth/profile/")
+        self.assertEqual(response.status_code, 401)
