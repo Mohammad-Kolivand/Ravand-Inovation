@@ -11,12 +11,7 @@ class IsAdminUser(BasePermission):
         return bool(
             user
             and user.is_authenticated
-            and (
-                user.is_superuser
-                or user.groups.filter(
-                    name__in=["Ravand | Director", "Ravand | Administrator"]
-                ).exists()
-            )
+            and user.is_superuser
         )
 
 
@@ -29,9 +24,7 @@ class HasRavandRole(BasePermission):
         user = request.user
         if not user or not user.is_authenticated:
             return False
-        if user.is_superuser or user.groups.filter(
-            name__in=["Ravand | Director", "Ravand | Administrator"]
-        ).exists():
+        if user.is_superuser:
             return True
 
         required_roles = getattr(view, "required_roles", [])
