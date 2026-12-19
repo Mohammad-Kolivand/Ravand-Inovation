@@ -275,10 +275,13 @@ class AdminResumeDownloadView(APIView):
             409: ErrorDetailSerializer,
         }
     )
-    def get(self, request, pk):
-        application = get_object_or_404(
+    def get_application(self, request, pk):
+        return get_object_or_404(
             JobApplication.objects.select_related("job"), pk=pk
         )
+
+    def get(self, request, pk):
+        application = self.get_application(request, pk)
         if application.scan_status != JobApplication.ScanStatus.CLEAN:
             return Response(
                 {"detail": "The resume is not available until its security scan is clean."},
@@ -490,6 +493,20 @@ class EmployerApplicationDetailView(AdminApplicationDetailView):
         ).exists():
             return queryset
         return queryset.filter(job__created_by=self.request.user)
+
+
+class EmployerResumeDownloadView(AdminResumeDownloadView):
+    permission_classes = [HasRavandRole]
+    required_roles = ["Administrator", "Employer"]
+
+    def get_application(self, request, pk):
+        queryset = JobApplication.objects.select_related("job")
+        is_admin = request.user.is_superuser or request.user.groups.filter(
+            name=get_role_group_name("Administrator")
+        ).exists()
+        if not is_admin:
+            queryset = queryset.filter(job__created_by=request.user)
+        return get_object_or_404(queryset, pk=pk)
 
 
 class EmployerDashboardSerializer(serializers.Serializer):
