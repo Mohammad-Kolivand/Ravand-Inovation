@@ -1,6 +1,6 @@
 "use client";
 import {FormEvent,useEffect,useState} from "react";import {api} from "@/lib/api";
-type Row={id:string;title?:string;job_title?:string;full_name?:string;name?:string;email?:string;subject?:string;status:string;activity_domain?:string;submitted_at?:string;created_at?:string;scan_status?:string;slug?:string};
+type Row={id:string;title?:string;job_title?:string;full_name?:string;name?:string;email?:string;subject?:string;status:string;activity_domain?:string;department?:string;submitted_at?:string;created_at?:string;scan_status?:string;slug?:string};
 const API=(process.env.NEXT_PUBLIC_API_URL||"http://localhost:8000").replace(/\/$/,"");
 export default function HRQueue({kind}:{kind:"applications"|"consultations"|"jobs"}){const [rows,setRows]=useState<Row[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false);const endpoint=kind==="applications"?"/api/v1/careers/admin/applications/":kind==="consultations"?"/api/v1/contact/hr/consultations/":"/api/v1/careers/admin/jobs/";
 async function load(){try{const r=await api<any>(endpoint);setRows(Array.isArray(r)?r:(r.results||[]));setError("");}catch(e){setError(e instanceof Error?e.message:"دریافت اطلاعات ناموفق بود.");}}
