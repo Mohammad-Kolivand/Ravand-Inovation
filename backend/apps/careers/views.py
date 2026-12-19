@@ -358,6 +358,12 @@ class AdminDashboardView(APIView):
 
 
 
+def csv_safe(value):
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + value
+    return value
+
+
 def send_application_status_email(application):
     recipient = application.email or application.applicant.email
     if not recipient:
@@ -536,10 +542,10 @@ class AdminApplicationExportView(APIView):
         for application in applications.iterator(chunk_size=500):
             writer.writerow([
                 application.pk,
-                application.job.title,
-                application.full_name,
-                application.email or application.applicant.email,
-                application.phone_number,
+                csv_safe(application.job.title),
+                csv_safe(application.full_name),
+                csv_safe(application.email or application.applicant.email),
+                csv_safe(application.phone_number),
                 application.get_status_display(),
                 application.get_scan_status_display(),
                 application.submitted_at.isoformat(),
