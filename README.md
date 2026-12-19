@@ -55,10 +55,8 @@ GitHub Actions به‌صورت مستقل:
 - Django checks، migration consistency، تست‌ها و اعتبارسنجی OpenAPI
 - نصب، TypeScript check و production build فرانت‌اند
 
-## استقرار Production
+## وضعیت توسعه و آماده‌سازی
 
-فرانت‌اند در Vercel با Root Directory برابر `frontend` و مقدار `NEXT_PUBLIC_API_URL` قابل استقرار است. بک‌اند از طریق Blueprint در `backend/render.yaml` روی Render قابل استقرار است.
+در این مرحله تمرکز روی اجرای محلی بک‌اند، تکمیل APIها، اتصال و تست فرانت‌اند است. استقرار روی سرور خود پروژه در مرحله‌ای جداگانه و پس از پایان توسعه انجام می‌شود.
 
-پیش از انتشار واقعی باید دامنه‌ها و CORS/CSRF، SMTP، S3-compatible buckets (یک bucket رسانه و یک bucket خصوصی رزومه)، ClamAV، Sentry و پشتیبان‌گیری تنظیم و آزمایش شوند. Blueprint شامل منابع پولی است؛ آن را بدون بررسی هزینه و تأیید مالک حساب Sync نکنید. هیچ secret یا رمز عبوری نباید وارد Git شود.
-
-جزئیات در `backend/docs/DEPLOYMENT.md` و `backend/docs/API_CONTRACT.md` آمده است.
+برای راه‌اندازی محلی و قرارداد API به `backend/docs/DEPLOYMENT.md` و `backend/docs/API_CONTRACT.md` مراجعه کنید. هیچ سرویس میزبانی خارجی در روند توسعه الزامی نیست و هیچ secret یا رمز عبوری نباید وارد Git شود.
