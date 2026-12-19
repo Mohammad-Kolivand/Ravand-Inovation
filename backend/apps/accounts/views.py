@@ -317,6 +317,13 @@ class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = AdminUserSerializer
     queryset = User.objects.all()
 
+    def get_object(self):
+        from django.http import Http404
+        user = super().get_object()
+        if user.is_superuser or user.groups.filter(name="Ravand | Director").exists():
+            raise Http404
+        return user
+
     def perform_update(self, serializer):
         previous_email = serializer.instance.email
         user = serializer.save()
