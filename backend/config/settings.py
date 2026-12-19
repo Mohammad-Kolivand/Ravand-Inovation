@@ -303,11 +303,6 @@ else:
         },
     }
 
-if MEDIA_UPLOADS_ENABLED and not DEBUG and not USE_S3_STORAGE:
-    raise ImproperlyConfigured(
-        "Production media uploads require configured S3-compatible storage."
-    )
-
 if MEDIA_UPLOADS_ENABLED and not DEBUG and not RESUME_VIRUS_SCAN_ENABLED:
     raise ImproperlyConfigured(
         "Production media uploads require malware scanning to be enabled."
