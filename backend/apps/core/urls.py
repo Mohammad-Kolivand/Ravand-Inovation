@@ -5,7 +5,6 @@ from apps.core.dashboard import DashboardSummaryView
 urlpatterns = [
     path('dashboard/', DashboardSummaryView.as_view(), name='dashboard-summary'),
     path('auth/', include('apps.accounts.urls')),
-    path('auth/otp/', include('apps.otp.urls')),
     path('products/', include('apps.products.urls')),
     path('equipment/', include('apps.equipment.urls')),
     path('solutions/', include('apps.solutions.urls')),
