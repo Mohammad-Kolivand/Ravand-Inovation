@@ -30,6 +30,17 @@ class EmailVerificationTests(APITestCase):
         )
         self.assertTrue(admin.email_verified)
 
+    def test_verified_user_can_log_in_with_email(self):
+        self.user.email_verified = True
+        self.user.save(update_fields=["email_verified"])
+        response = self.client.post(
+            "/api/v1/auth/login/",
+            {"username": self.user.email, "password": "A-strong-email-password-2026!"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data["success"])
+
     def test_unverified_user_cannot_log_in(self):
         response = self.client.post(
             "/api/v1/auth/login/",
