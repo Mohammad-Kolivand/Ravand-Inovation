@@ -41,4 +41,5 @@ jobs:
       - name: Generate and validate OpenAPI schema
         run: python manage.py spectacular --file /tmp/openapi.yaml --validate --fail-on-warn
 
+# Authentication throttle caches are cleared between tests to avoid false 429 failures.
 # Email authentication, employer portal and CSV export are covered by the backend test suite.
