@@ -8,6 +8,7 @@ class PrivateResumeStorage(Storage):
     """Private resume storage with no public URL."""
 
     def __init__(self):
+        super().__init__()
         if settings.USE_S3_STORAGE:
             from storages.backends.s3boto3 import S3Boto3Storage
 
