@@ -8,7 +8,7 @@ The generated OpenAPI document is available at `/api/schema/`; Swagger UI is at 
 
 ## Authentication
 
-The backend uses username/email/password authentication. There is no OTP, SMS gateway, or phone verification. Public registration creates a standard user account; email verification is not currently enabled.
+The backend uses username/email/password authentication. There is no OTP, SMS gateway, or account phone verification. Public registration creates an unverified account; the user must verify the email address before login.
 
 ### Session login
 
@@ -17,8 +17,8 @@ The backend uses username/email/password authentication. There is no OTP, SMS ga
 | POST | `/api/v1/auth/register/` | Public username/email/password registration; limited to 5 requests per hour per IP |
 | GET | `/api/v1/auth/csrf/` | Set CSRF cookie and return CSRF token |
 | POST | `/api/v1/auth/login/` | Username/password login; establishes a session and returns JWT tokens |
-| POST | `/api/v1/auth/logout/` | End the current session |
-| POST | `/api/v1/auth/token/logout/` | Blacklist a refresh token |
+| POST | `/api/v1/auth/logout/` | End the current browser session and rotate CSRF token |
+| POST | `/api/v1/auth/token/logout/` | Blacklist a refresh token (JWT flow) |
 | POST | `/api/v1/auth/token/refresh/` | Rotate refresh token and receive a new access token |
 | POST | `/api/v1/auth/token/verify/` | Validate token |
 | GET/PATCH | `/api/v1/auth/profile/` | Read/update current profile |
@@ -27,11 +27,11 @@ The backend uses username/email/password authentication. There is no OTP, SMS ga
 | GET/PATCH/PUT/DELETE | `/api/v1/auth/users/{uuid}/` | Read/update/deactivate a user (Administrator) |
 
 For browser requests using session authentication:
-1. Request the CSRF endpoint first.
-2. Keep cookies between requests.
+1. Request `GET /api/v1/auth/csrf/` first.
+2. Keep the session and CSRF cookies between requests.
 3. Send `credentials: "include"` from the browser.
-4. Send the returned token in `X-CSRFToken` for unsafe requests.
-5. On production, serve the frontend and API over HTTPS and configure exact CORS/CSRF origins.
+4. Send the returned token in `X-CSRFToken` for unsafe requests, including login and logout.
+5. In local development, use the configured local HTTP origins. On the final server, use HTTPS and exact CORS/CSRF origins.
 
 For JWT requests use `Authorization: Bearer <access-token>`. Do not store access tokens in browser local storage; prefer a Next.js server-side/BFF boundary for privileged operations.
 
@@ -126,12 +126,12 @@ Paginated responses use:
 
 Validation and permission errors are wrapped in the common error envelope with `success: false`, `message`, and `errors`. Some legacy non-paginated success endpoints still return their serializer data directly; follow each OpenAPI response schema rather than assuming every success response has the same envelope.
 
-## Production integration checklist
+## Final-server integration checklist
 
-- Set exact `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` for the deployed Next.js origin.
+- Set exact `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` for the Next.js origin.
 - Set `DJANGO_DEBUG=False`, a unique secret key, secure database credentials, allowed hosts, and HTTPS.
 - Approve and publish the actual privacy notice text and retention policy for contact messages and job applications.
-- Validate PostgreSQL, Redis, ClamAV, object storage (if used), backup/restore, and deployment health checks in the target environment.
+- Validate PostgreSQL, Redis, ClamAV, object storage (if used), backup/restore, and health checks on the project's own server.
 - Run an independent security review before public launch.
 
 This contract describes the endpoints currently implemented in the Django backend. The Next.js frontend is maintained in the frontend/ directory of this same repository; see FRONTEND_GUIDE.md for its setup and integration notes.
@@ -146,7 +146,7 @@ This contract describes the endpoints currently implemented in the Django backen
 - `POST /api/v1/auth/password/reset/confirm/`: accepts `uid`, `token` and `new_password`.
 - `POST /api/v1/auth/login/`: unverified email addresses are rejected.
 
-The frontend must configure `EMAIL_VERIFICATION_URL` and `PASSWORD_RESET_URL` to its actual verification and password-reset pages. Those pages should read the query parameters and POST them to the corresponding API endpoints.
+The backend must configure `EMAIL_VERIFICATION_URL` and `PASSWORD_RESET_URL` to the frontend's verification and password-reset pages. Those pages read the query parameters and POST them to the corresponding API endpoints. During local development, the console email backend prints the generated links to the API logs.
 
 
 ## Employer and HR additions
