@@ -42,11 +42,8 @@ class AdminUserManagementAPITests(APITestCase):
             username="ravand_admin",
             email="admin@example.test",
             password="A-strong-admin-password-2026",
+            is_superuser=True,
         )
-        group, _ = Group.objects.get_or_create(
-            name=get_role_group_name("Director")
-        )
-        cls.admin.groups.add(group)
 
     def setUp(self):
         self.client.force_authenticate(self.admin)
@@ -126,7 +123,7 @@ class AdminUserManagementAPITests(APITestCase):
         self.assertEqual(delete.status_code, 404)
         self.admin.refresh_from_db()
         self.assertTrue(self.admin.is_active)
-        self.assertTrue(self.admin.groups.filter(name=get_role_group_name("Director")).exists())
+        self.assertTrue(self.admin.is_superuser)
 
     def test_administrator_can_update_user_roles(self):
         user = User.objects.create_user(
