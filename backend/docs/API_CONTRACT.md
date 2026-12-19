@@ -78,7 +78,7 @@ The public request is JSON and accepts `name`, `email`, optional `phone_number`,
 | GET | `/api/v1/careers/privacy-notice-version/` | Public |
 | GET | `/api/v1/careers/jobs/` | Public |
 | GET | `/api/v1/careers/jobs/{slug}/` | Public |
-| POST | `/api/v1/careers/jobs/{slug}/apply/` | Authenticated account with verified phone |
+| POST | `/api/v1/careers/jobs/{slug}/apply/` | Authenticated account |
 | GET | `/api/v1/careers/my-applications/` | Applicant's own records |
 | GET | `/api/v1/careers/admin/dashboard/` | HR Manager / Administrator |
 | GET/POST | `/api/v1/careers/admin/jobs/` | HR Manager / Administrator |
@@ -87,7 +87,7 @@ The public request is JSON and accepts `name`, `email`, optional `phone_number`,
 | GET/PATCH | `/api/v1/careers/admin/applications/{uuid}/` | HR Manager / Administrator |
 | GET | `/api/v1/careers/admin/applications/{uuid}/resume/` | HR Manager / Administrator, after clean scan |
 
-Applications use `multipart/form-data`: `full_name`, optional `email`, optional `cover_letter`, PDF `resume`, `privacy_consent=true`, and the current `privacy_notice_version`. Maximum resume size is 5 MB. Resume downloads are private and require a successful malware scan.
+Applications use `multipart/form-data`: `full_name`, `phone_number`, optional `email`, optional `cover_letter`, PDF `resume`, `privacy_consent=true`, and the current `privacy_notice_version`. Maximum resume size is 5 MB. Resume downloads are private and require a successful malware scan.
 
 ## Content management endpoints
 
@@ -129,7 +129,6 @@ Validation and permission errors are wrapped in the common error envelope with `
 
 - Set exact `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` for the deployed Next.js origin.
 - Set `DJANGO_DEBUG=False`, a unique secret key, secure database credentials, allowed hosts, and HTTPS.
-- Configure a real SMS provider before enabling OTP-based login/registration or verified-phone workflows.
 - Approve and publish the actual privacy notice text and retention policy for contact messages and job applications.
 - Validate PostgreSQL, Redis, ClamAV, object storage (if used), backup/restore, and deployment health checks in the target environment.
 - Run an independent security review before public launch.
