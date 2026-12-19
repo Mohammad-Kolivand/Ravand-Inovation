@@ -1,5 +1,8 @@
+import hmac
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.utils.crypto import salted_hmac
 from rest_framework import exceptions
 from rest_framework_simplejwt.authentication import JWTAuthentication as BaseJWTAuthentication
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -30,13 +33,31 @@ class JWTAuthentication(BaseJWTAuthentication):
             user_id = validated_token.get("user_id")
             if user_id is None:
                 raise exceptions.AuthenticationFailed("Invalid token.")
-            return User.objects.get(id=user_id)
+            user = User.objects.get(id=user_id)
+            supplied_fingerprint = validated_token.get("password_fingerprint")
+            expected_fingerprint = salted_hmac(
+                "ravand.jwt.password",
+                user.password,
+                secret=settings.SECRET_KEY,
+            ).hexdigest()
+            if not supplied_fingerprint or not hmac.compare_digest(
+                supplied_fingerprint, expected_fingerprint
+            ):
+                raise exceptions.AuthenticationFailed(
+                    "This session is no longer valid. Please sign in again."
+                )
+            return user
         except User.DoesNotExist as exc:
             raise exceptions.AuthenticationFailed("User not found.") from exc
 
 
 def get_tokens_for_user(user):
     refresh = RefreshToken.for_user(user)
+    refresh["password_fingerprint"] = salted_hmac(
+        "ravand.jwt.password",
+        user.password,
+        secret=settings.SECRET_KEY,
+    ).hexdigest()
     access = refresh.access_token
     jwt_settings = settings.SIMPLE_JWT
 
