@@ -54,8 +54,8 @@ def send_verification_email(user):
         send_mail(
             subject="Verify your Ravand account",
             message=(
-                "Welcome to Ravand. Verify your email address using this link:\\n\\n"
-                f"{verification_url}\\n\\n"
+                "Welcome to Ravand. Verify your email address using this link:\n\n"
+                f"{verification_url}\n\n"
                 "If you did not create this account, you can ignore this email."
             ),
             from_email=settings.DEFAULT_FROM_EMAIL,
@@ -81,8 +81,8 @@ def send_password_reset_email(user):
             subject="Reset your Ravand password",
             message=(
                 "A password reset was requested for your Ravand account. "
-                "Use this link to choose a new password:\\n\\n"
-                f"{reset_url}\\n\\n"
+                "Use this link to choose a new password:\n\n"
+                f"{reset_url}\n\n"
                 "If you did not request this, you can ignore this email."
             ),
             from_email=settings.DEFAULT_FROM_EMAIL,
