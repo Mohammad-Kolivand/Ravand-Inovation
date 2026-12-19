@@ -22,6 +22,14 @@ class EmailVerificationTests(APITestCase):
             password="A-strong-email-password-2026!",
         )
 
+    def test_superuser_created_by_management_manager_is_email_verified(self):
+        admin = User.objects.create_superuser(
+            username="initial_admin",
+            email="initial-admin@example.test",
+            password="A-strong-admin-password-2026!",
+        )
+        self.assertTrue(admin.email_verified)
+
     def test_unverified_user_cannot_log_in(self):
         response = self.client.post(
             "/api/v1/auth/login/",
