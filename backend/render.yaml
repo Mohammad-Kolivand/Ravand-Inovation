@@ -25,6 +25,7 @@ services:
 
   - type: web
     name: ravand-api
+    rootDir: backend
     runtime: docker
     plan: 0.5c-512mb
     region: frankfurt
