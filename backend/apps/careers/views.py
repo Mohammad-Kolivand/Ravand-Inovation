@@ -6,7 +6,8 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics, permissions, status
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiTypes
+from rest_framework.exceptions import ValidationError
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.response import Response
@@ -22,6 +23,8 @@ from .serializers import (
     ApplicantApplicationSerializer,
     ApplicationReviewSerializer,
     DashboardSummarySerializer,
+    RecruitmentPrivacyNoticeVersionSerializer,
+    ErrorDetailSerializer,
     JobApplicationCreateSerializer,
     JobPostingSerializer,
     PublicJobPostingSerializer,
@@ -32,8 +35,10 @@ CAREERS_ROLES = ["Administrator", "HR Manager"]
 
 
 class RecruitmentPrivacyNoticeVersionView(APIView):
+    serializer_class = RecruitmentPrivacyNoticeVersionSerializer
     permission_classes = [permissions.AllowAny]
 
+    @extend_schema(responses=RecruitmentPrivacyNoticeVersionSerializer)
     def get(self, request):
         return Response({"version": settings.RECRUITMENT_PRIVACY_NOTICE_VERSION})
 
@@ -123,6 +128,8 @@ class MyApplicationsView(generics.ListAPIView):
     pagination_class = StandardResultsPagination
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return JobApplication.objects.none()
         return JobApplication.objects.filter(
             applicant=self.request.user
         ).select_related("job")
@@ -246,9 +253,17 @@ class AdminApplicationDetailView(generics.RetrieveUpdateAPIView):
 
 
 class AdminResumeDownloadView(APIView):
+    serializer_class = ErrorDetailSerializer
     permission_classes = [HasRavandRole]
     required_roles = CAREERS_ROLES
 
+    @extend_schema(
+        responses={
+            200: OpenApiResponse(response=OpenApiTypes.BINARY, description="PDF resume download"),
+            404: ErrorDetailSerializer,
+            409: ErrorDetailSerializer,
+        }
+    )
     def get(self, request, pk):
         application = get_object_or_404(
             JobApplication.objects.select_related("job"), pk=pk
@@ -293,9 +308,11 @@ class AdminResumeDownloadView(APIView):
 
 
 class AdminDashboardView(APIView):
+    serializer_class = DashboardSummarySerializer
     permission_classes = [HasRavandRole]
     required_roles = CAREERS_ROLES
 
+    @extend_schema(responses=DashboardSummarySerializer)
     def get(self, request):
         AuditLogService.log(
             user=request.user,
