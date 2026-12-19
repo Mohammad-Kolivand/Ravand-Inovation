@@ -1,10 +1,10 @@
 from django.conf import settings
-from django.core.files.storage import FileSystemStorage
+from django.core.files.storage import FileSystemStorage, Storage
 from django.utils.deconstruct import deconstructible
 
 
 @deconstructible
-class PrivateResumeStorage(FileSystemStorage):
+class PrivateResumeStorage(Storage):
     """Private resume storage with no public URL."""
 
     def __init__(self):
