@@ -45,10 +45,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 def send_verification_email(user):
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
-    base_url = os.environ.get(
-        "EMAIL_VERIFICATION_URL",
-        "http://localhost:3000/verify-email",
-    ).rstrip("/")
+    base_url = settings.EMAIL_VERIFICATION_URL.rstrip("/")
     verification_url = f"{base_url}?uid={uid}&token={token}"
     try:
         send_mail(
@@ -71,10 +68,7 @@ def send_verification_email(user):
 def send_password_reset_email(user):
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
-    base_url = os.environ.get(
-        "PASSWORD_RESET_URL",
-        "http://localhost:3000/reset-password",
-    ).rstrip("/")
+    base_url = settings.PASSWORD_RESET_URL.rstrip("/")
     reset_url = f"{base_url}?uid={uid}&token={token}"
     try:
         send_mail(
