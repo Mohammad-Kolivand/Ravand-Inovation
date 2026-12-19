@@ -38,7 +38,6 @@ INSTALLED_APPS = [
     "storages",
     "apps.core.apps.CoreConfig",
     "apps.accounts.apps.AccountsConfig",
-    "apps.otp.apps.OtpConfig",
     "apps.products.apps.ProductsConfig",
     "apps.equipment.apps.EquipmentConfig",
     "apps.solutions.apps.SolutionsConfig",
@@ -179,8 +178,6 @@ REST_FRAMEWORK = {
         "anon": "100/hour",
         "user": "1000/hour",
         "login": "5/minute",
-        "otp_request": "5/minute",
-        "otp_verify": "10/minute",
         "job_application": "3/day",
         "contact_submit": "5/hour",
     },
@@ -306,5 +303,3 @@ EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@localhost")
 
-# Leave empty until Ravand selects an SMS gateway.
-OTP_SMS_PROVIDER = config("OTP_SMS_PROVIDER", default="").strip()
