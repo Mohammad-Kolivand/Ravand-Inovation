@@ -3,7 +3,7 @@ import {FormEvent,useEffect,useState} from "react";import {api} from "@/lib/api"
 type User={id:string;username:string;email:string;first_name:string;last_name:string;is_active:boolean;roles:string[]};
 const roles=["Director","Content Admin","HR Manager"];
 export default function UserManager(){const [users,setUsers]=useState<User[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
-async function load(){try{const r=await api<any>("/api/v1/auth/users/");setUsers(Array.isArray(r)?r:(r.results||[]));setError("");}catch(e){setError(e instanceof Error?e.message:"دریافت کاربران ناموفق بود.");}}
+async function load(){try{const r=await api<any>("/api/v1/auth/users/");setUsers(Array.isArray(r)?r:(r.data?.results||r.results||[]));setError("");}catch(e){setError(e instanceof Error?e.message:"دریافت کاربران ناموفق بود.");}}
 useEffect(()=>{load();},[]);
 async function create(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);const form=e.currentTarget;const f=new FormData(form);const body:Record<string,unknown>=Object.fromEntries(f.entries());body.roles=[String(body.roles)];try{await api("/api/v1/auth/users/",{method:"POST",body:JSON.stringify(body)});form.reset();await load();}catch(x){setError(x instanceof Error?x.message:"ایجاد کاربر ناموفق بود.");}finally{setBusy(false);}}
 async function update(user:User,role:string){try{await api("/api/v1/auth/users/"+user.id+"/",{method:"PATCH",body:JSON.stringify({roles:[role]})});await load();}catch(e){setError(e instanceof Error?e.message:"تغییر نقش ناموفق بود.");}}
