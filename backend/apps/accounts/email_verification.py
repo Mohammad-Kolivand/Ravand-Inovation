@@ -29,6 +29,18 @@ class EmailVerificationMessageSerializer(serializers.Serializer):
     message = serializers.CharField()
 
 
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    new_password = serializers.CharField(write_only=True, validators=[
+        __import__("django.contrib.auth.password_validation", fromlist=["validate_password"]).validate_password
+    ])
+
+
 def send_verification_email(user):
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
@@ -49,6 +61,83 @@ def send_verification_email(user):
         recipient_list=[user.email],
         fail_silently=False,
     )
+
+
+def send_password_reset_email(user):
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    base_url = os.environ.get(
+        "PASSWORD_RESET_URL",
+        "http://localhost:3000/reset-password",
+    ).rstrip("/")
+    reset_url = f"{base_url}?uid={uid}&token={token}"
+    send_mail(
+        subject="Reset your Ravand password",
+        message=(
+            "A password reset was requested for your Ravand account. "
+            "Use this link to choose a new password:\n\n"
+            f"{reset_url}\n\n"
+            "If you did not request this, you can ignore this email."
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+        fail_silently=False,
+    )
+
+
+class PasswordResetRequestView(APIView):
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "registration"
+    serializer_class = PasswordResetRequestSerializer
+
+    @extend_schema(request=PasswordResetRequestSerializer, responses={200: EmailVerificationMessageSerializer})
+    def post(self, request):
+        serializer = self.serializer_class(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = User.objects.filter(
+            email__iexact=serializer.validated_data["email"],
+            is_active=True,
+            email_verified=True,
+        ).first()
+        if user:
+            send_password_reset_email(user)
+        return Response({
+            "success": True,
+            "message": "If an eligible account exists, password reset instructions will be sent.",
+        })
+
+
+class PasswordResetConfirmView(APIView):
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "registration"
+    serializer_class = PasswordResetConfirmSerializer
+
+    @extend_schema(request=PasswordResetConfirmSerializer, responses={200: EmailVerificationMessageSerializer, 400: EmailVerificationMessageSerializer})
+    def post(self, request):
+        serializer = self.serializer_class(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            user_id = force_str(urlsafe_base64_decode(serializer.validated_data["uid"]))
+            user = User.objects.get(pk=user_id, is_active=True)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            return Response(
+                {"success": False, "message": "Invalid or expired password reset link."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not user.email_verified or not default_token_generator.check_token(
+            user, serializer.validated_data["token"]
+        ):
+            return Response(
+                {"success": False, "message": "Invalid or expired password reset link."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        user.set_password(serializer.validated_data["new_password"])
+        user.save(update_fields=["password"])
+        return Response({"success": True, "message": "Password changed successfully."})
 
 
 class VerifyEmailView(APIView):
