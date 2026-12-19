@@ -35,6 +35,7 @@ class CSRFTokenView(APIView):
 
 
 class SessionLogoutView(APIView):
+    serializer_class = SessionLogoutResponseSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(responses=SessionLogoutResponseSerializer)
