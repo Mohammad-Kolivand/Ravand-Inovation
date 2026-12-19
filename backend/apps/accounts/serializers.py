@@ -102,6 +102,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         fields = ["username", "email", "password", "password_confirm"]
 
     def validate_email(self, value):
+        value = value.strip().lower()
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("An account with this email already exists.")
         return value
@@ -203,6 +204,12 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "date_joined",
         ]
 
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exclude(pk=self.instance.pk).exists():
+            raise serializers.ValidationError("An account with this email already exists.")
+        return value
+
     def update(self, instance, validated_data):
         roles = validated_data.pop("roles", None)
         new_email = validated_data.get("email")
@@ -249,6 +256,7 @@ class AdminUserCreateSerializer(serializers.ModelSerializer):
         read_only_fields = ["id"]
 
     def validate_email(self, value):
+        value = value.strip().lower()
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("An account with this email already exists.")
         return value
