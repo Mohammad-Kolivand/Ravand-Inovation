@@ -3,7 +3,13 @@
 مخزن یکپارچه پروژه روند نوآوری با دو مسیر مستقل:
 
 - backend/: بک‌اند Django REST Framework
-- frontend/: فعلاً خالی؛ فرانت‌اند بعداً از صفر ساخته می‌شود.
+- frontend/: فرانت‌اند Next.js و TypeScript، شامل وب‌سایت عمومی و پنل‌های کارجو، کارفرما و مدیریت.
+
+## فناوری‌ها
+
+**Backend:** Python، Django REST Framework، PostgreSQL، Redis، Celery، OpenAPI و S3-compatible storage.
+
+**Frontend:** Next.js، React، TypeScript و رابط فارسی RTL.
 
 ## فناوری‌های بک‌اند
 
@@ -51,3 +57,14 @@ API در http://127.0.0.1:8000، سلامت سرویس در /health/، مستن�
 ## نکات انتشار
 
 استقرار واقعی نیازمند ساخت منابع زیرساختی، تنظیم متغیرهای محرمانه، bucketها، سرویس ClamAV، دامنه و Sentry است. اجرای CI یا ساخت موفق تصویر Docker به‌تنهایی اثبات‌کننده آماده‌بودن محیط Production نیست.
+
+
+## اجرای فرانت‌اند
+
+از پوشه frontend:
+
+    cp .env.example .env.local
+    npm install
+    npm run dev
+
+برای جزئیات مسیرها و اتصال به API به docs/FRONTEND_GUIDE.md مراجعه کنید.
