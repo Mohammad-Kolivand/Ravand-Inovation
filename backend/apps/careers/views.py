@@ -71,10 +71,6 @@ class JobApplyView(generics.CreateAPIView):
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
-        if not request.user.phone_verified_at or not request.user.phone_number:
-            raise PermissionDenied(
-                "A verified phone number is required before uploading a resume."
-            )
         self.job = self.get_job()
         if JobApplication.objects.filter(job=self.job, applicant=request.user).exists():
             raise ValidationError(
