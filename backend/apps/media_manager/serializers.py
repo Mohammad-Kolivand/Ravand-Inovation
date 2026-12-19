@@ -1,5 +1,7 @@
 from rest_framework import serializers
 from django.core.exceptions import ValidationError as DjangoValidationError
+
+from apps.careers.services import scan_uploaded_file
 from .models import MediaFile
 
 
@@ -31,6 +33,11 @@ class MediaFileUploadSerializer(serializers.ModelSerializer):
         extension = os.path.splitext(file_obj.name)[1].lower()
         if extension not in allowed_extensions:
             raise serializers.ValidationError('This file extension is not allowed.')
+        try:
+            scan_uploaded_file(file_obj)
+        except DjangoValidationError as exc:
+            message = exc.messages[0] if getattr(exc, 'messages', None) else str(exc)
+            raise serializers.ValidationError(message) from exc
         return file_obj
 
     def create(self, validated_data):
