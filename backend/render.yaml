@@ -1,6 +1,6 @@
 databases:
   - name: ravand-production-db
-    plan: free
+    plan: 0.1c-256mb
     region: frankfurt
 
 services:
@@ -11,10 +11,22 @@ services:
     maxmemoryPolicy: noeviction
     ipAllowList: []
 
+  - type: pserv
+    name: ravand-clamav
+    runtime: image
+    image:
+      url: docker.io/clamav/clamav:1.4
+    plan: 1c-2g
+    region: frankfurt
+    disk:
+      name: clamav-signature-data
+      mountPath: /var/lib/clamav
+      sizeGB: 10
+
   - type: web
     name: ravand-api
     runtime: docker
-    plan: free
+    plan: 0.5c-512mb
     region: frankfurt
     dockerfilePath: ./Dockerfile
     dockerContext: .
@@ -75,5 +87,32 @@ services:
         value: /app/private_media
       - key: RESUME_VIRUS_SCAN_ENABLED
         value: "True"
+      - key: USE_S3_STORAGE
+        value: "True"
       - key: MEDIA_UPLOADS_ENABLED
-        value: "False"
+        value: "True"
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_STORAGE_BUCKET_NAME
+        sync: false
+      - key: AWS_PRIVATE_RESUME_BUCKET_NAME
+        sync: false
+      - key: AWS_S3_REGION_NAME
+        value: "us-east-1"
+      - key: SENTRY_DSN
+        sync: false
+      - key: SENTRY_ENVIRONMENT
+        value: "production"
+      - key: SENTRY_TRACES_SAMPLE_RATE
+        value: "0.05"
+      - key: LOG_LEVEL
+        value: "INFO"
+      - key: CLAMAV_HOST
+        fromService:
+          type: pserv
+          name: ravand-clamav
+          property: host
+      - key: CLAMAV_PORT
+        value: "3310"
