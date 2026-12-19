@@ -245,3 +245,40 @@ class PasswordRegistrationTests(APITestCase):
             format="json",
         )
         self.assertEqual(response.status_code, 400)
+
+
+from django.core import mail
+from django.test import override_settings
+from apps.accounts.email_verification import send_verification_email, send_password_reset_email
+
+
+class AccountEmailLinkTests(APITestCase):
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+        EMAIL_VERIFICATION_URL="https://ravand.example/verify-email",
+        PASSWORD_RESET_URL="https://ravand.example/reset-password",
+    )
+    def test_verification_email_uses_configured_frontend_url(self):
+        user = User.objects.create_user(
+            username="mail_user",
+            email="mail-user@example.test",
+            password="A-strong-mail-password-2026!",
+        )
+        self.assertTrue(send_verification_email(user))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("https://ravand.example/verify-email?uid=", mail.outbox[0].body)
+
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+        PASSWORD_RESET_URL="https://ravand.example/reset-password",
+    )
+    def test_password_reset_email_uses_configured_frontend_url(self):
+        user = User.objects.create_user(
+            username="reset_mail_user",
+            email="reset-mail-user@example.test",
+            password="A-strong-reset-password-2026!",
+            email_verified=True,
+        )
+        self.assertTrue(send_password_reset_email(user))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("https://ravand.example/reset-password?uid=", mail.outbox[0].body)
