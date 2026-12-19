@@ -26,6 +26,7 @@ class UserSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
+            "email_verified",
             "first_name",
             "last_name",
             "must_change_password",
@@ -35,6 +36,8 @@ class UserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id",
+            "email",
+            "email_verified",
             "must_change_password",
             "last_login",
             "date_joined",
@@ -146,11 +149,6 @@ class LoginResponseSerializer(serializers.Serializer):
     message = serializers.CharField()
 
 
-
-
-
-
-
 class LogoutRequestSerializer(serializers.Serializer):
     refresh = serializers.CharField(required=False, allow_blank=False)
 
@@ -159,7 +157,6 @@ class APIMessageResponseSerializer(serializers.Serializer):
     success = serializers.BooleanField()
     data = serializers.JSONField(allow_null=True)
     message = serializers.CharField()
-
 
 
 @extend_schema_field(serializers.ListField(child=serializers.CharField()))
@@ -176,9 +173,7 @@ class UserRolesField(serializers.Field):
 
         invalid_roles = sorted(set(data) - set(ROLE_DEFINITIONS))
         if invalid_roles:
-            raise serializers.ValidationError(
-                {"invalid_roles": invalid_roles}
-            )
+            raise serializers.ValidationError({"invalid_roles": invalid_roles})
 
         return list(dict.fromkeys(data))
 
@@ -192,6 +187,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
+            "email_verified",
             "first_name",
             "last_name",
             "is_active",
@@ -202,12 +198,16 @@ class AdminUserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id",
+            "email_verified",
             "last_login",
             "date_joined",
         ]
 
     def update(self, instance, validated_data):
         roles = validated_data.pop("roles", None)
+        new_email = validated_data.get("email")
+        if new_email and new_email.lower() != (instance.email or "").lower():
+            instance.email_verified = False
 
         for field, value in validated_data.items():
             setattr(instance, field, value)
