@@ -7,7 +7,7 @@ from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import generics, permissions, status
+from rest_framework import generics, permissions, status, serializers
 from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiTypes
 from rest_framework.exceptions import ValidationError
 from rest_framework.throttling import ScopedRateThrottle
