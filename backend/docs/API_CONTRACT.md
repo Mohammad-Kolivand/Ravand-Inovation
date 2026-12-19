@@ -8,21 +8,22 @@ The generated OpenAPI document is available at `/api/schema/`; Swagger UI is at 
 
 ## Authentication
 
-### Current authentication modes
+The backend uses username/password authentication. There is no OTP, SMS gateway, phone verification, or phone-based registration flow.
 
-- The OTP flow currently uses Django session cookies plus CSRF protection.
-- The legacy administrator login uses JWT access/refresh tokens.
-- Do not store access tokens in browser local storage. Prefer a Next.js server-side/BFF boundary for privileged operations, or use the session cookie flow with secure cookie settings.
-- OTP cannot complete until Ravand chooses and configures a real SMS provider. An empty `OTP_SMS_PROVIDER` is intentional; OTP request returns HTTP 503 and no verification challenge is retained.
-
-### Session / OTP endpoints
+### Session login
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/v1/auth/csrf/` | Set CSRF cookie and return CSRF token |
-| POST | `/api/v1/auth/otp/request/` | Request login, registration, or phone-verification code |
-| POST | `/api/v1/auth/otp/verify/` | Verify code and establish session |
-| POST | `/api/v1/auth/logout/` | End current session |
+| POST | `/api/v1/auth/login/` | Username/password login; establishes a session and returns JWT tokens |
+| POST | `/api/v1/auth/logout/` | End the current session |
+| POST | `/api/v1/auth/token/logout/` | Blacklist a refresh token |
+| POST | `/api/v1/auth/token/refresh/` | Rotate refresh token and receive a new access token |
+| POST | `/api/v1/auth/token/verify/` | Validate token |
+| GET/PATCH | `/api/v1/auth/profile/` | Read/update current profile |
+| POST | `/api/v1/auth/change-password/` | Change current password |
+| GET/POST | `/api/v1/auth/users/` | List users / create user with roles (Administrator) |
+| GET/PATCH/PUT/DELETE | `/api/v1/auth/users/{uuid}/` | Read/update/deactivate a user (Administrator) |
 
 For browser requests using session authentication:
 1. Request the CSRF endpoint first.
@@ -31,22 +32,9 @@ For browser requests using session authentication:
 4. Send the returned token in `X-CSRFToken` for unsafe requests.
 5. On production, serve the frontend and API over HTTPS and configure exact CORS/CSRF origins.
 
-### Administrator JWT endpoints
-
-| Method | Path | Purpose |
-|---|---|---|
-| POST | `/api/v1/auth/login/` | Username/password login |
-| POST | `/api/v1/auth/token/refresh/` | Rotate refresh token and receive a new access token |
-| POST | `/api/v1/auth/token/verify/` | Validate token |
-| POST | `/api/v1/auth/token/logout/` | Blacklist refresh token |
-| GET/PATCH | `/api/v1/auth/profile/` | Read/update current profile |
-| POST | `/api/v1/auth/change-password/` | Change current password |
-| GET/POST | `/api/v1/auth/users/` | List users / create user with roles (Administrator) |
-| GET/PATCH/PUT/DELETE | `/api/v1/auth/users/{uuid}/` | Read/update/deactivate a user (Administrator) |
+For JWT requests use `Authorization: Bearer <access-token>`. Do not store access tokens in browser local storage; prefer a Next.js server-side/BFF boundary for privileged operations.
 
 User management returns assigned Ravand roles. User deletion is implemented as account deactivation so related application/audit records remain intact. Role assignment never grants Django staff or superuser flags.
-
-For JWT requests use `Authorization: Bearer <access-token>`.
 
 ## Administrator dashboard
 
