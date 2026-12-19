@@ -218,62 +218,68 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"] if (BASE_DIR / "static").exists() else []
 
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
-PRIVATE_MEDIA_ROOT = Path(config("PRIVATE_MEDIA_ROOT", default=str(BASE_DIR / "private_media")))
+MEDIA_ROOT = Path(config("MEDIA_ROOT", default=str(BASE_DIR / "media")))
+PRIVATE_MEDIA_ROOT = Path(
+    config("PRIVATE_MEDIA_ROOT", default=str(BASE_DIR / "private_media"))
+)
 FILE_UPLOAD_PERMISSIONS = 0o600
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
 DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
-RESUME_VIRUS_SCAN_ENABLED = config("RESUME_VIRUS_SCAN_ENABLED", default=not DEBUG, cast=bool)
-MEDIA_UPLOADS_ENABLED = config("MEDIA_UPLOADS_ENABLED", default=DEBUG, cast=bool)
+
+RESUME_VIRUS_SCAN_ENABLED = config(
+    "RESUME_VIRUS_SCAN_ENABLED", default=not DEBUG, cast=bool
+)
+MEDIA_UPLOADS_ENABLED = config(
+    "MEDIA_UPLOADS_ENABLED", default=DEBUG, cast=bool
+)
 CLAMAV_HOST = config("CLAMAV_HOST", default="127.0.0.1")
 CLAMAV_PORT = config("CLAMAV_PORT", default=3310, cast=int)
 CLAMAV_TIMEOUT = config("CLAMAV_TIMEOUT", default=15, cast=int)
-RECRUITMENT_PRIVACY_NOTICE_VERSION = config("RECRUITMENT_PRIVACY_NOTICE_VERSION", default="v1")
-CONTACT_PRIVACY_NOTICE_VERSION = config("CONTACT_PRIVACY_NOTICE_VERSION", default="v1")
+RECRUITMENT_PRIVACY_NOTICE_VERSION = config(
+    "RECRUITMENT_PRIVACY_NOTICE_VERSION", default="v1"
+)
+CONTACT_PRIVACY_NOTICE_VERSION = config(
+    "CONTACT_PRIVACY_NOTICE_VERSION", default="v1"
+)
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
-CORS_ALLOWED_ORIGINS = config(
-    "CORS_ALLOWED_ORIGINS",
-    default="http://localhost:3000,http://127.0.0.1:3000",
-    cast=Csv(),
-)
-CORS_ALLOW_CREDENTIALS = True
-CORS_ALLOW_METHODS = ["DELETE", "GET", "OPTIONS", "PATCH", "POST", "PUT"]
-CORS_ALLOW_HEADERS = [
-    "accept",
-    "authorization",
-    "content-type",
-    "origin",
-    "user-agent",
-    "x-csrftoken",
-    "x-requested-with",
-]
-CSRF_TRUSTED_ORIGINS = config(
-    "CSRF_TRUSTED_ORIGINS",
-    default="http://localhost:3000,http://127.0.0.1:3000",
-    cast=Csv(),
-)
 
 USE_S3_STORAGE = config("USE_S3_STORAGE", default=False, cast=bool)
 if USE_S3_STORAGE:
-    STORAGES = {
-        "default": {"BACKEND": "storages.backends.s3boto3.S3Boto3Storage"},
-        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
-    }
+    AWS_STORAGE_BUCKET_NAME = config("AWS_STORAGE_BUCKET_NAME")
+    AWS_PRIVATE_RESUME_BUCKET_NAME = config("AWS_PRIVATE_RESUME_BUCKET_NAME")
     AWS_ACCESS_KEY_ID = config("AWS_ACCESS_KEY_ID")
     AWS_SECRET_ACCESS_KEY = config("AWS_SECRET_ACCESS_KEY")
-    AWS_STORAGE_BUCKET_NAME = config("AWS_STORAGE_BUCKET_NAME")
     AWS_S3_ENDPOINT_URL = config("AWS_S3_ENDPOINT_URL", default=None)
     AWS_S3_REGION_NAME = config("AWS_S3_REGION_NAME", default="us-east-1")
     AWS_DEFAULT_ACL = None
     AWS_QUERYSTRING_AUTH = True
+    AWS_QUERYSTRING_EXPIRE = 3600
     AWS_S3_FILE_OVERWRITE = False
+    AWS_S3_SIGNATURE_VERSION = "s3v4"
+    AWS_S3_ADDRESSING_STYLE = "auto"
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
 else:
     STORAGES = {
-        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
     }
+
+if MEDIA_UPLOADS_ENABLED and not DEBUG and not USE_S3_STORAGE:
+    raise ImproperlyConfigured(
+        "Production media uploads require configured S3-compatible storage."
+    )
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
