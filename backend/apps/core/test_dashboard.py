@@ -25,7 +25,7 @@ class DashboardSummaryAPITests(TestCase):
     def test_dashboard_requires_administrator_role(self):
         client = APIClient()
         response = client.get("/api/v1/dashboard/")
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
 
     def test_administrator_can_read_dashboard_summary(self):
         client = APIClient()
