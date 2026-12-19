@@ -61,7 +61,7 @@ jobs:
       - name: Django system checks
         run: python manage.py check
       - name: Production security checks
-        run: DJANGO_DEBUG=False SECURE_SSL_REDIRECT=True python manage.py check --deploy
+        run: DJANGO_DEBUG=False SECURE_SSL_REDIRECT=True MEDIA_UPLOADS_ENABLED=True RESUME_VIRUS_SCAN_ENABLED=True USE_S3_STORAGE=False python manage.py check --deploy
       - name: Migration consistency
         run: python manage.py makemigrations --check --dry-run
       - name: Test suite
