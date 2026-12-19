@@ -162,3 +162,26 @@ class PasswordSessionLoginTests(APITestCase):
         )
         self.assertEqual(logout.status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
+
+
+
+class RemovedOTPAuthenticationTests(APITestCase):
+    def test_otp_request_endpoint_no_longer_exists(self):
+        response = self.client.post(
+            "/api/v1/auth/otp/request/",
+            {"phone_number": "+989121234567", "purpose": "login"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_otp_verify_endpoint_no_longer_exists(self):
+        response = self.client.post(
+            "/api/v1/auth/otp/verify/",
+            {
+                "phone_number": "+989121234567",
+                "purpose": "login",
+                "code": "123456",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 404)
