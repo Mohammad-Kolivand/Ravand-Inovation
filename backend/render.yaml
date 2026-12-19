@@ -88,6 +88,20 @@ services:
         value: "None"
       - key: SESSION_COOKIE_SAMESITE
         value: "None"
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: EMAIL_USE_TLS
+        value: "True"
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: EMAIL_VERIFICATION_URL
+        sync: false
       - key: PRIVATE_MEDIA_ROOT
         value: /app/private_media
       - key: RESUME_VIRUS_SCAN_ENABLED
