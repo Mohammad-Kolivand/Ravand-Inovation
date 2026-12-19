@@ -1,4 +1,4 @@
-# روند نوآوری | Ravand Innovation
+# روند | Ravand Innovation
 
 مخزن یکپارچه وب‌سایت شرکتی روند نوآوری؛ شامل بک‌اند Django REST Framework در ریشه و فرانت‌اند Next.js در پوشه frontend/.
 
