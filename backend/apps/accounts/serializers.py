@@ -163,10 +163,10 @@ class APIMessageResponseSerializer(serializers.Serializer):
 @extend_schema_field(serializers.ListField(child=serializers.CharField()))
 class UserRolesField(serializers.Field):
     def to_representation(self, user):
-        role_names = user.groups.filter(
-            name__startswith=ROLE_GROUP_PREFIX
-        ).values_list("name", flat=True)
-        return [name[len(ROLE_GROUP_PREFIX):] for name in role_names]
+        if user.is_superuser:
+            return ["Director"]
+        role_names = user.groups.filter(name__startswith=ROLE_GROUP_PREFIX).values_list("name", flat=True)
+        return sorted({"Director" if name.endswith("Administrator") else "Content Admin" if name.endswith(("Content Manager", "Product Manager", "SEO Manager")) else name[len(ROLE_GROUP_PREFIX):] for name in role_names})
 
     def to_internal_value(self, data):
         if not isinstance(data, list):
