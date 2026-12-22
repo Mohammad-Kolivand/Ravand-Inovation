@@ -348,3 +348,41 @@ class PasswordChangeRevokesJWTTests(APITestCase):
 
         response = self.client.get("/api/v1/auth/profile/")
         self.assertEqual(response.status_code, 401)
+
+
+class DirectorProfileRoleTests(APITestCase):
+    def setUp(self):
+        self.director = User.objects.create_superuser(
+            username="primary_director",
+            email="director@example.test",
+            password="A-strong-director-password-2026!",
+        )
+        self.regular_user = User.objects.create_user(
+            username="ordinary_member",
+            email="member@example.test",
+            password="A-strong-member-password-2026!",
+        )
+
+    def test_primary_director_profile_exposes_director_role(self):
+        self.client.force_authenticate(user=self.director)
+        response = self.client.get("/api/v1/auth/profile/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["roles"], ["Director"])
+
+    def test_profile_updates_cannot_remove_primary_director_access(self):
+        self.client.force_authenticate(user=self.director)
+        response = self.client.patch(
+            "/api/v1/auth/profile/",
+            {"first_name": "Primary", "roles": [], "is_superuser": False},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.director.refresh_from_db()
+        self.assertTrue(self.director.is_superuser)
+        self.assertEqual(response.data["roles"], ["Director"])
+
+    def test_ordinary_user_profile_does_not_claim_staff_access(self):
+        self.client.force_authenticate(user=self.regular_user)
+        response = self.client.get("/api/v1/auth/profile/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["roles"], [])
