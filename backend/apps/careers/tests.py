@@ -70,7 +70,7 @@ class CareersAPITests(TestCase):
             {"full_name": "Test Applicant", "phone_number": "+989121234567", "resume": valid_pdf(), "privacy_consent": True, "privacy_notice_version": "v1"},
             format="multipart",
         )
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
 
     def test_authenticated_user_can_submit_pdf_resume(self):
         self.client.force_authenticate(self.applicant)

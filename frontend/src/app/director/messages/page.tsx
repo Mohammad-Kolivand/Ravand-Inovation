@@ -1,0 +1,1 @@
+import ProtectedPanel from "@/components/ProtectedPanel";import HRQueue from "@/components/HRQueue";export default function DirectorMessages(){return <ProtectedPanel allowed={["Director"]} title="پیام‌های عمومی"><h1>پیام‌های عمومی وب‌سایت</h1><p className="muted">پیام‌های فرم تماس عمومی فقط در دسترس مدیر کل هستند.</p><HRQueue kind="messages"/></ProtectedPanel>}

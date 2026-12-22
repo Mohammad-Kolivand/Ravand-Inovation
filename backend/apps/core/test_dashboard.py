@@ -1,9 +1,7 @@
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from apps.accounts.roles import get_role_group_name
 
 
 User = get_user_model()
@@ -16,14 +14,25 @@ class DashboardSummaryAPITests(TestCase):
             username="dashboard_admin",
             email="dashboard-admin@example.test",
             password="A-strong-admin-password-2026",
+            is_superuser=True,
         )
-        group, _ = Group.objects.get_or_create(
-            name=get_role_group_name("Administrator")
-        )
-        cls.admin.groups.add(group)
 
     def test_dashboard_requires_administrator_role(self):
         client = APIClient()
+        response = client.get("/api/v1/dashboard/")
+        self.assertEqual(response.status_code, 401)
+
+    def test_legacy_administrator_group_does_not_grant_director_access(self):
+        from django.contrib.auth.models import Group
+        user = User.objects.create_user(
+            username="legacy_admin",
+            email="legacy-admin@example.test",
+            password="A-strong-legacy-password-2026",
+        )
+        legacy_group, _ = Group.objects.get_or_create(name="Ravand | Administrator")
+        user.groups.add(legacy_group)
+        client = APIClient()
+        client.force_authenticate(user)
         response = client.get("/api/v1/dashboard/")
         self.assertEqual(response.status_code, 403)
 

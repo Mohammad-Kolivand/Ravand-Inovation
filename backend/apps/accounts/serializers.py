@@ -14,11 +14,16 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_roles(self, user) -> list[str]:
         if user.is_superuser:
-            return ["Administrator"]
+            return ["Director"]
         group_names = user.groups.filter(
             name__startswith=ROLE_GROUP_PREFIX
         ).values_list("name", flat=True)
-        return [name[len(ROLE_GROUP_PREFIX):] for name in group_names]
+        return sorted({
+            name[len(ROLE_GROUP_PREFIX):]
+            for name in group_names
+            if name[len(ROLE_GROUP_PREFIX):] in ROLE_DEFINITIONS
+            and name[len(ROLE_GROUP_PREFIX):] != "Director"
+        })
 
     class Meta:
         model = User
@@ -84,6 +89,11 @@ class UpdateProfileSerializer(serializers.ModelSerializer):
     def validate_username(self, value):
         if User.objects.filter(username=value).exclude(pk=self.instance.pk).exists():
             raise serializers.ValidationError('Username already exists.')
+        return value
+
+    def validate_roles(self, value):
+        if self.instance and self.instance.is_superuser and value != ["Director"]:
+            raise serializers.ValidationError("The primary superuser must retain Director access.")
         return value
 
     def validate_email(self, value):
@@ -163,10 +173,15 @@ class APIMessageResponseSerializer(serializers.Serializer):
 @extend_schema_field(serializers.ListField(child=serializers.CharField()))
 class UserRolesField(serializers.Field):
     def to_representation(self, user):
-        role_names = user.groups.filter(
-            name__startswith=ROLE_GROUP_PREFIX
-        ).values_list("name", flat=True)
-        return [name[len(ROLE_GROUP_PREFIX):] for name in role_names]
+        if user.is_superuser:
+            return ["Director"]
+        role_names = user.groups.filter(name__startswith=ROLE_GROUP_PREFIX).values_list("name", flat=True)
+        return sorted({
+            name[len(ROLE_GROUP_PREFIX):]
+            for name in role_names
+            if name[len(ROLE_GROUP_PREFIX):] in ROLE_DEFINITIONS
+            and name[len(ROLE_GROUP_PREFIX):] != "Director"
+        })
 
     def to_internal_value(self, data):
         if not isinstance(data, list):
@@ -176,7 +191,12 @@ class UserRolesField(serializers.Field):
         if invalid_roles:
             raise serializers.ValidationError({"invalid_roles": invalid_roles})
 
-        return list(dict.fromkeys(data))
+        roles = list(dict.fromkeys(data))
+        if len(roles) > 1:
+            raise serializers.ValidationError("A staff account can have only one role.")
+        if "Director" in roles:
+            raise serializers.ValidationError("Director access is reserved for the provisioned primary administrator.")
+        return roles
 
 
 class AdminUserSerializer(serializers.ModelSerializer):

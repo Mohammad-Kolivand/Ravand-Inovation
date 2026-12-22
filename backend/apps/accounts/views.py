@@ -269,7 +269,7 @@ class ChangePasswordView(APIView):
 
 
 class UserListView(generics.ListCreateAPIView):
-    required_roles = ["Administrator"]
+    required_roles = ["Director"]
     permission_classes = [HasRavandRole]
     queryset = User.objects.all()
     filter_backends = [
@@ -312,10 +312,17 @@ class UserListView(generics.ListCreateAPIView):
 
 
 class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
-    required_roles = ["Administrator"]
+    required_roles = ["Director"]
     permission_classes = [HasRavandRole]
     serializer_class = AdminUserSerializer
     queryset = User.objects.all()
+
+    def get_object(self):
+        from django.http import Http404
+        user = super().get_object()
+        if user.is_superuser:
+            raise Http404
+        return user
 
     def perform_update(self, serializer):
         previous_email = serializer.instance.email

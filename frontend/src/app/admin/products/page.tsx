@@ -1,0 +1,1 @@
+import ProtectedPanel from "@/components/ProtectedPanel";import ContentManager from "@/components/ContentManager";export default function AdminProducts(){return <ProtectedPanel allowed={["Content Admin"]} title="مدیریت محصولات"><h1>مدیریت محصولات</h1><p className="muted">افزودن، انتشار و مدیریت اطلاعات محصولات رواند.</p><ContentManager kind="products"/></ProtectedPanel>}

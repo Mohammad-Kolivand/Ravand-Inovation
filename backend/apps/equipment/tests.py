@@ -92,13 +92,13 @@ class EquipmentCategoryVisibilityTests(APITestCase):
         detail_response = self.client.get(self.inactive_detail_url)
         self.assertEqual(detail_response.status_code, 200)
 
-    def test_product_manager_can_see_inactive_categories(self):
+    def test_content_admin_can_see_inactive_categories(self):
         manager = User.objects.create_user(
-            username="equipment_manager",
+            username="equipment_content_admin",
             password="test-password",
         )
 
-        group_name = get_role_group_name("Product Manager")
+        group_name = get_role_group_name("Content Admin")
         group, _ = Group.objects.get_or_create(name=group_name)
         manager.groups.add(group)
 

@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.audit_logs.apps.AuditLogsConfig",
     "apps.tags.apps.TagsConfig",
     "apps.careers.apps.CareersConfig",
+    "apps.articles.apps.ArticlesConfig",
     "apps.contact.apps.ContactConfig",
 ]
 
@@ -147,10 +148,11 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-        "OPTIONS": {"min_length": 10},
+        "OPTIONS": {"min_length": 12},
     },
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {"NAME": "apps.accounts.password_validators.PasswordComplexityValidator"},
 ]
 
 PASSWORD_HASHERS = [
@@ -160,8 +162,8 @@ PASSWORD_HASHERS = [
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.SessionAuthentication",
         "apps.accounts.authentication.JWTAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
@@ -335,6 +337,14 @@ EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@localhost")
+EMAIL_VERIFICATION_URL = config(
+    "EMAIL_VERIFICATION_URL",
+    default="http://localhost:3000/verify-email",
+)
+PASSWORD_RESET_URL = config(
+    "PASSWORD_RESET_URL",
+    default="http://localhost:3000/reset-password",
+)
 
 
 LOG_LEVEL = config("LOG_LEVEL", default="INFO")

@@ -17,5 +17,6 @@ urlpatterns = [
     path('settings/', include('apps.settings.urls')),
     path('audit-logs/', include('apps.audit_logs.urls')),
     path('careers/', include('apps.careers.urls')),
+    path('articles/', include('apps.articles.urls')),
     path('contact/', include('apps.contact.urls')),
 ]

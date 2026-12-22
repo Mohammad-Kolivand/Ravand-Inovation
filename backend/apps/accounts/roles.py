@@ -1,45 +1,16 @@
 ROLE_GROUP_PREFIX = "Ravand | "
 
 ROLE_DEFINITIONS = {
-    "Administrator": [
-        "products",
-        "equipment",
-        "solutions",
-        "licenses",
-        "services",
-        "software",
-        "pages",
-        "seo",
-        "settings",
-        "tags",
-        "careers",
-        "contact",
+    "Director": [
+        "accounts", "articles", "audit_logs", "careers", "contact", "core",
+        "equipment", "licenses", "media_manager", "pages", "products", "seo",
+        "services", "settings", "software", "solutions", "tags",
     ],
-    "Content Manager": [
-        "pages",
-        "tags",
+    "Content Admin": [
+        "articles", "equipment", "licenses", "media_manager", "pages",
+        "products", "seo", "services", "software", "solutions", "tags",
     ],
-    "Product Manager": [
-        "products",
-        "equipment",
-        "solutions",
-        "licenses",
-        "services",
-        "software",
-        "tags",
-    ],
-    "HR Manager": [
-        "careers",
-    ],
-    "Employer": [
-        "careers",
-    ],
-    "Support Manager": [
-        "contact",
-    ],
-    "SEO Manager": [
-        "seo",
-    ],
+    "HR Manager": ["careers", "contact"],
 }
 
 

@@ -8,85 +8,70 @@ from rest_framework.test import APIClient
 from apps.accounts.roles import get_role_group_name
 from .models import ContactMessage
 
-
 User = get_user_model()
 
 
-class ContactAPITests(TestCase):
+class ContactAndConsultationAPITests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        User.objects.create_user(
-            username="support",
-            email="support@example.test",
-            password="Strong-test-pass-123",
-        )
-        cls.support = User.objects.get(username="support")
-        group, _ = Group.objects.get_or_create(
-            name=get_role_group_name("Support Manager")
-        )
-        cls.support.groups.add(group)
+        cls.hr = User.objects.create_user(username="hr", email="hr@example.test", password="Strong-test-pass-123")
+        cls.director = User.objects.create_superuser(username="director", email="director@example.test", password="Strong-test-pass-123")
+        cls.content_admin = User.objects.create_user(username="content", email="content@example.test", password="Strong-test-pass-123")
+        for user, role in [(cls.hr, "HR Manager"), (cls.content_admin, "Content Admin")]:
+            group, _ = Group.objects.get_or_create(name=get_role_group_name(role))
+            user.groups.add(group)
 
     def setUp(self):
         cache.clear()
         self.client = APIClient()
 
-    def test_public_contact_form_creates_message(self):
-        response = self.client.post(
-            "/api/v1/contact/messages/",
-            {
-                "name": "Test User",
-                "email": "test@example.test",
-                "subject": "Website inquiry",
-                "message": "Please contact me about your services.",
-                "privacy_consent": True,
-                "privacy_notice_version": "v1",
-            },
-            format="json",
-        )
+    def payload(self):
+        return {"name": "Test User", "email": "test@example.test", "subject": "Website inquiry", "message": "Please contact me about your services.", "privacy_consent": True, "privacy_notice_version": "v1"}
+
+    def test_public_contact_form_creates_general_message(self):
+        response = self.client.post("/api/v1/contact/messages/", self.payload(), format="json")
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(ContactMessage.objects.count(), 1)
         message = ContactMessage.objects.get()
+        self.assertEqual(message.request_type, ContactMessage.RequestType.GENERAL)
         self.assertEqual(message.status, ContactMessage.Status.NEW)
         self.assertIsNotNone(message.privacy_consent_at)
 
     def test_contact_form_requires_privacy_consent(self):
-        response = self.client.post(
-            "/api/v1/contact/messages/",
-            {
-                "name": "Test User",
-                "email": "test@example.test",
-                "subject": "Website inquiry",
-                "message": "Please contact me.",
-                "privacy_consent": False,
-                "privacy_notice_version": "v1",
-            },
-            format="json",
-        )
+        payload = self.payload()
+        payload["privacy_consent"] = False
+        response = self.client.post("/api/v1/contact/messages/", payload, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(ContactMessage.objects.count(), 0)
 
-    def test_admin_contact_messages_are_private(self):
+    def test_public_consultation_is_attached_to_one_activity_domain(self):
+        payload = self.payload()
+        payload["activity_domain"] = "technical-services"
+        response = self.client.post("/api/v1/contact/consultations/", payload, format="json")
+        self.assertEqual(response.status_code, 201)
+        request = ContactMessage.objects.get()
+        self.assertEqual(request.request_type, ContactMessage.RequestType.CONSULTATION)
+        self.assertEqual(request.activity_domain, "technical-services")
+
+    def test_hr_can_review_consultations_but_not_general_messages(self):
+        consultation = ContactMessage.objects.create(name="Consultation User", email="consult@example.test", subject="Technical services consultation", message="We need technical support.", request_type=ContactMessage.RequestType.CONSULTATION, activity_domain="technical-services", privacy_consent_at=timezone.now())
+        self.client.force_authenticate(self.hr)
+        listing = self.client.get("/api/v1/contact/hr/consultations/")
+        self.assertEqual(listing.status_code, 200)
+        update = self.client.patch(f"/api/v1/contact/hr/consultations/{consultation.pk}/", {"status": "in_progress", "internal_note": "Follow up requested."}, format="json")
+        self.assertEqual(update.status_code, 200)
+        consultation.refresh_from_db()
+        self.assertEqual(consultation.status, ContactMessage.Status.IN_PROGRESS)
         denied = self.client.get("/api/v1/contact/admin/messages/")
         self.assertEqual(denied.status_code, 403)
 
-        self.client.force_authenticate(self.support)
-        allowed = self.client.get("/api/v1/contact/admin/messages/")
-        self.assertEqual(allowed.status_code, 200)
+    def test_content_admin_cannot_access_hr_consultations(self):
+        self.client.force_authenticate(self.content_admin)
+        response = self.client.get("/api/v1/contact/hr/consultations/")
+        self.assertEqual(response.status_code, 403)
 
-    def test_support_manager_can_update_message_status(self):
-        message = ContactMessage.objects.create(
-            name="Test User",
-            email="test@example.test",
-            subject="Website inquiry",
-            message="Please contact me.",
-            privacy_consent_at=timezone.now(),
-        )
-        self.client.force_authenticate(self.support)
-        response = self.client.patch(
-            f"/api/v1/contact/admin/messages/{message.pk}/",
-            {"status": "resolved", "internal_note": "Handled."},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 200)
-        message.refresh_from_db()
-        self.assertEqual(message.status, ContactMessage.Status.RESOLVED)
+    def test_only_director_can_review_general_contact_messages(self):
+        ContactMessage.objects.create(name="General User", email="general@example.test", subject="General inquiry", message="A general message.", privacy_consent_at=timezone.now())
+        self.client.force_authenticate(self.hr)
+        self.assertEqual(self.client.get("/api/v1/contact/admin/messages/").status_code, 403)
+        self.client.force_authenticate(self.director)
+        self.assertEqual(self.client.get("/api/v1/contact/admin/messages/").status_code, 200)
