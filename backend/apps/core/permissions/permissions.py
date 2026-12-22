@@ -1,7 +1,16 @@
 from rest_framework.permissions import BasePermission
 from apps.accounts.roles import get_role_group_name
 
-CONTENT_ALIASES = {"Content Manager", "Product Manager", "SEO Manager"}
+ROLE_ALIASES = {
+    "Administrator": "Director",
+    "Content Manager": "Content Admin",
+    "Product Manager": "Content Admin",
+    "SEO Manager": "Content Admin",
+}
+
+
+def canonical_role(role):
+    return ROLE_ALIASES.get(role, role)
 
 
 def user_has_ravand_role(user, required_roles):
@@ -12,13 +21,14 @@ def user_has_ravand_role(user, required_roles):
     if not required_roles:
         return False
     assigned = {
-        name.removeprefix("Ravand | ")
+        canonical_role(name.removeprefix("Ravand | "))
         for name in user.groups.values_list("name", flat=True)
         if name.startswith("Ravand | ")
     }
     assigned.discard("Director")
-    assigned.discard("Administrator")
-    return bool(assigned.intersection(required_roles))
+    required = {canonical_role(role) for role in required_roles}
+    required.discard("Director")
+    return bool(assigned.intersection(required))
 
 
 class IsAdminUser(BasePermission):
