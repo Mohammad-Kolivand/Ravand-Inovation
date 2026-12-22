@@ -15,9 +15,9 @@ class ContactAndConsultationAPITests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.hr = User.objects.create_user(username="hr", email="hr@example.test", password="Strong-test-pass-123")
-        cls.director = User.objects.create_user(username="director", email="director@example.test", password="Strong-test-pass-123")
+        cls.director = User.objects.create_superuser(username="director", email="director@example.test", password="Strong-test-pass-123")
         cls.content_admin = User.objects.create_user(username="content", email="content@example.test", password="Strong-test-pass-123")
-        for user, role in [(cls.hr, "HR Manager"), (cls.director, "Director"), (cls.content_admin, "Content Admin")]:
+        for user, role in [(cls.hr, "HR Manager"), (cls.content_admin, "Content Admin")]:
             group, _ = Group.objects.get_or_create(name=get_role_group_name(role))
             user.groups.add(group)
 
