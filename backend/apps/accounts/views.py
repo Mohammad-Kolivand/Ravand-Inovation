@@ -269,7 +269,7 @@ class ChangePasswordView(APIView):
 
 
 class UserListView(generics.ListCreateAPIView):
-    required_roles = ["Administrator"]
+    required_roles = ["Director"]
     permission_classes = [HasRavandRole]
     queryset = User.objects.all()
     filter_backends = [
@@ -312,7 +312,7 @@ class UserListView(generics.ListCreateAPIView):
 
 
 class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
-    required_roles = ["Administrator"]
+    required_roles = ["Director"]
     permission_classes = [HasRavandRole]
     serializer_class = AdminUserSerializer
     queryset = User.objects.all()
