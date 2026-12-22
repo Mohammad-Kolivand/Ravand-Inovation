@@ -18,9 +18,20 @@ class RavandRBACAPITests(TestCase):
         cls.users = {}
         for role in ["Director", "Content Admin", "HR Manager"]:
             username = "test_" + role.lower().replace(" ", "_")
-            user = User.objects.create_user(username=username, email=f"{username}@example.test", password="test-password-123")
-            group = Group.objects.get(name=get_role_group_name(role))
-            user.groups.add(group)
+            if role == "Director":
+                user = User.objects.create_superuser(
+                    username=username,
+                    email=f"{username}@example.test",
+                    password="test-password-123",
+                )
+            else:
+                user = User.objects.create_user(
+                    username=username,
+                    email=f"{username}@example.test",
+                    password="test-password-123",
+                )
+                group = Group.objects.get(name=get_role_group_name(role))
+                user.groups.add(group)
             cls.users[role] = user
         cls.no_role_user = User.objects.create_user(username="test_no_role", email="test_no_role@example.test", password="test-password-123")
 
